@@ -12,6 +12,7 @@ create table if not exists public.user_data (
 
 -- Seguridad: cada usuario solo ve y modifica sus propias filas.
 alter table public.user_data enable row level security;
+grant select, insert, update, delete on public.user_data to authenticated;
 
 drop policy if exists "user_data_select_own" on public.user_data;
 create policy "user_data_select_own" on public.user_data
