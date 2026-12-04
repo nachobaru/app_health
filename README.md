@@ -1,4 +1,4 @@
-# Mi Salud
+# Grizz
 
 App personal de salud, pensada para el móvil e instalable en la pantalla de inicio (PWA).
 

@@ -1,4 +1,4 @@
--- Mi Salud: esquema de Supabase.
+-- Grizz: esquema de Supabase.
 -- Pégalo en Supabase → SQL Editor → New query → Run.
 -- Cada usuario tiene una fila por documento (weight, habits, training) con su JSON.
 
