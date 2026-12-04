@@ -140,7 +140,7 @@ function viewHabitos(){
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div style="text-align:right"><div class="big">${doneToday}<small>/ ${H.length}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div></div></header>
  <main class="wrap lift">
-  ${H.length?`<div class="card"><div class="ring-row">${ringSvg(p,'var(--acc2)')}<div><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bestStreak}</span> días es tu mejor racha activa</div></div></div></div>
+  ${H.length?`<div class="card"><div class="ring-row">${ringSvg(p,'var(--acc2)')}<div><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bestStreak}</span> ${bestStreak===1?"día":"días"} es tu mejor racha activa</div></div></div></div>
   ${H.map(h=>{const on=!!h.done[t],st=hStreak(h);return `<div class="card"><div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
    <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st} ${st===1?'día':'días'}</span><span>${Math.round(hRate(h)*100)}% este mes</span></div></div>
    <button class="check ${on?'on':''}" style="${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy">${ico('check',3)}</button></div>
@@ -270,7 +270,7 @@ function viewLogin(){
   <p class="mute" style="font-size:13px;margin:12px 0 0">Sin contraseñas: recibirás un enlace por email.</p>`}
   <p style="margin:14px 0 0"><button class="btn plain sm" id="localbtn">Usar sin cuenta en este dispositivo</button></p></div></div></div>`;
 }
-const PALETTES=[['grizzly','Grizzly',['#17120f','#ff5a1f','#f2a93b']],['bosque','Bosque y lima',['#0f241d','#c8f53c','#ff7a45']],['atleta','Rojo atleta',['#ffffff','#0d0d0d','#ff2d2d']],['glaciar','Glaciar',['#10161d','#35e0c2','#ff7a59']]];
+const PALETTES=[['grizzly','Grizzly',['#17120f','#ff5a1f','#f2a93b']],['bosque','Bosque y lima',['#0f241d','#c8f53c','#ff7a45']],['atleta','Rojo atleta',['#ffffff','#0d0d0d','#ff2d2d']],['glaciar','Glaciar',['#10161d','#35e0c2','#ff7a59']],['niebla','Niebla (gris claro)',['#e9e8e5','#17120f','#ff5a1f']]];
 function setPalette(k){document.documentElement.dataset.palette=k;try{localStorage.setItem('salud.palette',k)}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('[data-pal]').forEach(b=>b.classList.toggle('on',b.dataset.pal===k));render()}
 function openSheet(){
  const u=store.getUser();
@@ -280,7 +280,7 @@ function openSheet(){
   <div class="hstack" style="margin-top:16px">
    ${u?'<button class="btn plain" id="logout">Cerrar sesión</button>':store.configured?'<button class="btn" id="tologin">Entrar para sincronizar</button>':''}
    <button class="btn ghost" id="export">Exportar mis datos (JSON)</button></div>
-  <h2 style="margin:20px 0 0;font-size:18px">Colores</h2><div class="palettes">${PALETTES.map(([k,n,cs])=>`<button data-pal="${k}" class="${document.documentElement.dataset.palette===k?'on':''}">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}<br>${n}</button>`).join('')}</div>
+  <h2 style="margin:20px 0 0;font-size:18px">Tema</h2><div class="palettes">${PALETTES.map(([k,n,cs])=>`<button data-pal="${k}" class="${document.documentElement.dataset.palette===k?'on':''}">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}<br>${n}</button>`).join('')}</div>
   ${!store.configured?'<p class="mute" style="font-size:13px;margin:14px 0 0">La sincronización se activa al configurar Supabase en js/config.js.</p>':''}</div>`;
  document.body.appendChild(el);
 }
