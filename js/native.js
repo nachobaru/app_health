@@ -171,3 +171,9 @@ export async function scanBarcode() {
     throw e;
   }
 }
+
+// Versión instalada de la app Android (versionName, p. ej. "1.0.23").
+export async function appVersion() {
+  if (!isNative) return null;
+  try { return (await P('App').getInfo()).version || null; } catch { return null; }
+}

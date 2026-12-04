@@ -819,8 +819,10 @@ function openSheet(){
    <button class="btn ghost" id="export">Exportar mis datos (JSON)</button></div>
   ${native.isNative?'':'<p style="margin:14px 0 0"><a class="btn plain sm" href="descargar/" style="text-decoration:none;display:inline-flex;align-items:center">Descargar la app para Android</a></p>'}
   <h2 style="margin:20px 0 0;font-size:18px">Tema</h2><div class="palettes">${PALETTES.map(([k,n,cs])=>`<button data-pal="${k}" class="${document.documentElement.dataset.palette===k?'on':''}">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}<br>${n}</button>`).join('')}</div>
-  ${!store.configured?'<p class="mute" style="font-size:13px;margin:14px 0 0">La sincronización se activa al configurar Supabase en js/config.js.</p>':''}</div>`;
+  ${!store.configured?'<p class="mute" style="font-size:13px;margin:14px 0 0">La sincronización se activa al configurar Supabase en js/config.js.</p>':''}
+  ${native.isNative?'<p class="mute" id="appver" style="font-size:13px;margin:16px 0 0"></p>':''}</div>`;
  document.body.appendChild(el);
+ native.appVersion().then(v=>{const p=document.getElementById('appver');if(p&&v)p.textContent='Grizz para Android · versión '+v});
 }
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 
