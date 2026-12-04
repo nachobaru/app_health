@@ -360,6 +360,16 @@ function render(){
  if(animNext){animNext=false;app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');app.querySelectorAll('.card').forEach((c,i)=>c.style.animationDelay=Math.min(i,6)*60+'ms');countUp();clearTimeout(render.t);render.t=setTimeout(()=>app.classList.remove('enter'),1400)}
  const f=$('#wfig');chartRO.disconnect();if(f){chartRO.observe(f);drawChart()}
  window.scrollTo(0,y);
+ pushWidgets();
+}
+// Widgets de Android: último peso, hábitos de hoy y rutinas TABATA.
+function pushWidgets(){
+ if(!native.isNative)return;
+ const t=today(),st=wStats(wSeries()),H=S.habits.habits;
+ native.updateWidgets({date:t,
+  weight:st?{value:fmt(st.last.v),sub:st.week!=null?sgn(st.week)+' kg esta semana':(st.last.d===t?'Registrado hoy':'Último: '+parse(st.last.d).getDate()+' '+MESC[parse(st.last.d).getMonth()])}:null,
+  habits:{total:H.length,done:H.filter(h=>h.done[t]).length,streak:Math.max(0,...H.map(hStreak))},
+  presets:S.training.presets.slice(0,4).map(p=>({id:p.id,name:p.name,info:`${p.work}s/${p.rest}s · ${mmss(totalSecs(p))}`}))});
 }
 window.addEventListener('hashchange',()=>{animNext=true;openHabit=null;calMonth=null;editing=null;delArm=null;render();window.scrollTo(0,0)});
 
@@ -424,5 +434,9 @@ let lastUser=null;
 render();scheduleNotif();
 store.init().then(u=>{booting=false;lastUser=u?.id??null;if(u)store.pull(S,DEF).then(()=>{render();scheduleNotif()});else render()}).catch(()=>{if(!hadSession)booting=false;render()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;refreshRemSt();scheduleNotif();if(store.getUser()&&!T)store.pull(S,DEF).then(()=>{render();scheduleNotif()})});
-if(native.isNative){refreshRemSt();native.onReminderTap(t=>{if(location.hash!=='#'+t)location.hash=t})}
+if(native.isNative){refreshRemSt();native.onReminderTap(t=>{if(location.hash!=='#'+t)location.hash=t});
+ native.onWidgetLink(([where,id])=>{
+  if(where==='tabata'){const p=S.training.presets.find(x=>x.id===id);stopTimer();if(location.hash!=='#training'){location.hash='training';render()}if(p)startTimer(p);return}
+  if(['inicio','peso','habitos','training'].includes(where)&&location.hash!=='#'+where)location.hash=where});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pushWidgets()})}
 else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

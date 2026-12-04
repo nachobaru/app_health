@@ -22,6 +22,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Enlaces de los widgets: com.nachobaru.grizz://app/habitos, …/app/tabata/<id> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="com.nachobaru.grizz" android:host="app" />
+            </intent-filter>
+
             <!-- Vuelta del login (Google y enlace por email): com.nachobaru.grizz://auth -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
@@ -31,6 +38,30 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Widgets de la pantalla de inicio -->
+        <receiver
+            android:name=".StatsWidget"
+            android:exported="false"
+            android:label="@string/widget_stats_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_stats_info" />
+        </receiver>
+        <receiver
+            android:name=".TabataWidget"
+            android:exported="false"
+            android:label="@string/widget_tabata_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tabata_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

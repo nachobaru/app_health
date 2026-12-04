@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta Grizzly -->
+    <color name="grizz_bg">#17120F</color>
+    <color name="grizz_card">#241D18</color>
+    <color name="grizz_line">#3A3029</color>
+    <color name="grizz_ink">#F3ECE3</color>
+    <color name="grizz_mute">#A3968A</color>
+    <color name="grizz_acc">#FF5A1F</color>
+    <color name="grizz_honey">#F2A93B</color>
+</resources>
