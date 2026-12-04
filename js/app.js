@@ -72,7 +72,7 @@ function viewPeso(){
  let goalHtml='';
  if(g&&st){const start=st.first.v,done=start===g?100:Math.max(0,Math.min(100,(start-st.last.v)/(start-g)*100));const left=st.last.v-g;
   goalHtml=`<div class="card"><h2>Objetivo <span class="sub">${fmt(g)} kg</span></h2><div class="prog"><i style="width:${done.toFixed(0)}%"></i></div><div class="hstack"><b>${done.toFixed(0)}%</b><span class="mute grow">del camino desde ${fmt(start)} kg</span><span class="mute">${Math.abs(left)<.05?'¡Conseguido!':'Faltan '+fmt(Math.abs(left))+' kg'}</span></div>${st.slope&&Math.sign(st.slope)===Math.sign(g-st.last.v)&&Math.abs(left)>=.05?`<p class="mute" style="margin:8px 0 0;font-size:14px">A tu ritmo actual (${sgn(st.slope,2)} kg/sem) llegarías hacia el ${(()=>{const d=parse(t);d.setDate(d.getDate()+Math.round(Math.abs(left/st.slope)*7));return d.getDate()+' '+MESC[d.getMonth()]+' '+d.getFullYear()})()}.</p>`:''}</div>`}
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}<span class="vh">Peso</span></h1><p class="sync">${syncLine()}</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Peso</h1><p class="sync">${syncLine()}</p></div>
   <div style="text-align:right"><div class="big">${st?fmt(st.last.v):'–'}<small>kg</small></div><p style="margin:2px 0 0">${st?(st.week!=null?sgn(st.week)+' kg esta semana':'último registro'):'Sin registros aún'}</p></div></div></div></header>
  <main class="wrap lift">
   <div class="card"><h2>${todayV!=null?'Hoy ya has registrado':'Registrar peso de hoy'}</h2>
@@ -144,7 +144,7 @@ function viewHabitos(){
  const bestStreak=Math.max(0,...H.map(hStreak));
  const phrase=H.length&&doneToday===H.length?'¡Día completo! Así se hace.':PHRASES[new Date().getDate()%PHRASES.length];
  if(openHabit){const h=H.find(x=>x.id===openHabit);if(h)return viewHabit(h);openHabit=null}
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}<span class="vh">Hábitos</span></h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div style="text-align:right"><div class="big">${doneToday}<small>/ ${H.length}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div></div></header>
  <main class="wrap lift">
   ${H.length?`<div class="card"><div class="ring-row">${ringSvg(p,'var(--acc2)')}<div><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bestStreak}</span> ${bestStreak===1?"día":"días"} es tu mejor racha activa</div></div></div></div>
@@ -216,7 +216,7 @@ const totalSecs=p=>p.prep+p.sets*(p.rounds*p.work+(p.rounds-1)*p.rest)+(p.sets-1
 const mmss=s=>Math.floor(s/60)+':'+pad(Math.round(s%60));
 function viewTraining(){
  const P=S.training.presets;
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}<span class="vh">Training</span></h1><p>Temporizador TABATA</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>Temporizador TABATA</p></div>
   <div style="text-align:right"><div class="big">${P.length}<small>rutinas</small></div></div></div></div></header>
  <main class="wrap lift">
   ${P.map(p=>`<div class="card"><div class="preset"><div><div class="pn">${esc(p.name)}</div><div class="chips"><span class="chip">${p.work}s trabajo</span><span class="chip">${p.rest}s descanso</span><span class="chip">${p.rounds} rondas × ${p.sets} ${p.sets===1?'serie':'series'}</span><span class="chip">${mmss(totalSecs(p))} total</span></div>
@@ -320,7 +320,7 @@ function viewInicio(){
  const t=today(),arr=wSeries(),st=wStats(arr),H=S.habits.habits,done=H.filter(h=>h.done[t]).length,p=H.length?done/H.length:0;
  const todayV=S.weight.entries[t],last30=arr.filter(x=>x.d>=addDays(t,-29));
  const best=H.length?Math.max(...H.map(hStreak)):0;
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}<span class="vh">Inicio</span></h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div><div class="hello">${greeting()}</div><p>${H.length&&done===H.length?'Día completo':H.length?`${H.length-done} ${H.length-done===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'}</p></div></div></div></header>
  <main class="wrap lift">
   <div class="duo">

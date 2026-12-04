@@ -188,3 +188,4 @@ body[data-tab=habitos] main{padding-bottom:calc(170px + env(safe-area-inset-bott
 .wform{display:grid;grid-template-columns:minmax(90px,1fr) minmax(150px,1.6fr);gap:10px}
 .wform input{width:100%;min-width:0}
 .wform .btn{grid-column:1/-1}
+.hero .row.withgear>div:first-child>p:first-of-type{margin-top:10px;min-height:20px}
