@@ -13,7 +13,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card2
 input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
 .wrap{max-width:620px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.hero{background:var(--bg);color:var(--ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:18px}
-.hero h1{font:800 22px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--mute)}
+.hero h1{font:800 22px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--mute);display:flex;align-items:center;gap:10px}
+.hero h1 .brand{width:30px;height:30px;border-radius:9px;flex:none}
 .hero p{margin:6px 0 0;color:var(--mute);font-weight:500;font-size:14px}
 .hero .row{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .hero .row>div:last-child{text-align:left!important}
@@ -120,6 +121,7 @@ nav.tabs a.on{color:var(--acc)}
 .hero .wrap{position:relative}
 .hero .row.withgear{padding-top:0}
 .login{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;background:radial-gradient(120% 70% at 85% 0%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 60%),var(--bg);color:var(--ink);padding:calc(env(safe-area-inset-top,0px) + 32px) 0 calc(env(safe-area-inset-bottom,0px) + 32px)}
+.login-logo{display:block;width:112px;height:112px;border-radius:28px;margin:0 0 22px;box-shadow:0 10px 30px #0006}
 .login h1{font:800 clamp(72px,22vw,110px)/.88 var(--disp);text-transform:uppercase;margin:0 0 14px}
 .login .card{background:var(--card);border:0;border-radius:20px;padding:18px;margin-bottom:12px}
 .check.on{animation:pop .35s ease}
