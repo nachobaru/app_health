@@ -1,0 +1,32 @@
+name: Catálogo de ejercicios (wger)
+
+# Descarga el catálogo de wger.de y guarda data/exercises.json en la rama.
+# Se lanza al cambiar el script o a mano (Actions → Run workflow).
+on:
+  push:
+    paths: [scripts/fetch-wger.mjs, .github/workflows/wger.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wger-${{ github.ref }}
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-wger.mjs
+      - name: Guardar si ha cambiado
+        run: |
+          git add data/exercises.json
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Actualizar catálogo de ejercicios de wger"
+          git push
