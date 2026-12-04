@@ -46,19 +46,36 @@ async function push(key, value) {
   else { lsSet('dirty.' + key, false); setStatus('Sincronizado'); }
 }
 
-// Descarga los datos remotos. Si un documento no existe en remoto, sube el local.
+// Descarga los datos remotos. Los datos locales solo se suben si pertenecen a
+// este usuario (salud.owner) o si se crearon sin cuenta en este dispositivo.
 export async function pull(state, defs) {
   if (!sb || !user) return false;
   const { data, error } = await sb.from('user_data').select('key,data').eq('user_id', user.id);
   if (error) { setStatus('Sin conexión: guardado solo aquí'); return false; }
   const remote = Object.fromEntries(data.map(r => [r.key, r.data]));
+  const owner = lsGet('owner');
+  const mine = owner === user.id;
+  if (owner && !mine) resetLocal(state, defs);           // datos de otra cuenta: fuera
+  const adopt = !owner && !Object.keys(remote).length;  // datos sin cuenta: se suben
+  lsSet('owner', user.id);
   for (const k of Object.keys(defs)) {
-    if (lsGet('dirty.' + k)) { await push(k, state[k]); continue; }
-    if (remote[k]) { state[k] = { ...structuredClone(defs[k]), ...remote[k] }; lsSet(k, state[k]); }
-    else await push(k, state[k]);
+    if (mine && lsGet('dirty.' + k)) { await push(k, state[k]); continue; }
+    if (remote[k]) { state[k] = { ...structuredClone(defs[k]), ...remote[k] }; lsSet(k, state[k]); lsSet('dirty.' + k, false); }
+    else if (adopt || mine) await push(k, state[k]);
+    else { state[k] = structuredClone(defs[k]); lsSet(k, state[k]); await push(k, state[k]); }
   }
   setStatus('Sincronizado');
   return true;
+}
+
+// Borra la copia local (al cerrar sesión o al entrar otra cuenta).
+export function resetLocal(state, defs) {
+  for (const k of Object.keys(defs)) {
+    clearTimeout(timers[k]);
+    state[k] = structuredClone(defs[k]);
+    try { localStorage.removeItem(LS + k); localStorage.removeItem(LS + 'dirty.' + k); } catch {}
+  }
+  try { localStorage.removeItem(LS + 'owner'); } catch {}
 }
 
 export async function init() {
@@ -73,6 +90,8 @@ export async function init() {
   onAuthReturn(handleAuthReturn);
   const { data } = await sb.auth.getSession();
   user = data.session?.user ?? null;
+  // Sesiones anteriores a salud.owner: la copia local es de quien ya tenía la sesión abierta.
+  if (user && !lsGet('owner')) lsSet('owner', user.id);
   sb.auth.onAuthStateChange((_e, session) => {
     const changed = (session?.user?.id ?? null) !== (user?.id ?? null);
     user = session?.user ?? null;
