@@ -72,12 +72,12 @@ function viewPeso(){
  let goalHtml='';
  if(g&&st){const start=st.first.v,done=start===g?100:Math.max(0,Math.min(100,(start-st.last.v)/(start-g)*100));const left=st.last.v-g;
   goalHtml=`<div class="card"><h2>Objetivo <span class="sub">${fmt(g)} kg</span></h2><div class="prog"><i style="width:${done.toFixed(0)}%"></i></div><div class="hstack"><b>${done.toFixed(0)}%</b><span class="mute grow">del camino desde ${fmt(start)} kg</span><span class="mute">${Math.abs(left)<.05?'¡Conseguido!':'Faltan '+fmt(Math.abs(left))+' kg'}</span></div>${st.slope&&Math.sign(st.slope)===Math.sign(g-st.last.v)&&Math.abs(left)>=.05?`<p class="mute" style="margin:8px 0 0;font-size:14px">A tu ritmo actual (${sgn(st.slope,2)} kg/sem) llegarías hacia el ${(()=>{const d=parse(t);d.setDate(d.getDate()+Math.round(Math.abs(left/st.slope)*7));return d.getDate()+' '+MESC[d.getMonth()]+' '+d.getFullYear()})()}.</p>`:''}</div>`}
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}Peso</h1><p class="sync">${syncLine()}</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Peso</h1><p class="sync">${syncLine()}</p></div>
   <div style="text-align:right"><div class="big">${st?fmt(st.last.v):'–'}<small>kg</small></div><p style="margin:2px 0 0">${st?(st.week!=null?sgn(st.week)+' kg esta semana':'último registro'):'Sin registros aún'}</p></div></div></div></header>
  <main class="wrap lift">
   <div class="card"><h2>${todayV!=null?'Hoy ya has registrado':'Registrar peso de hoy'}</h2>
-   <form id="wform" class="hstack"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" value="${todayV??(st?st.last.v:'')}" style="width:110px" required>
-   <input id="wdate" type="date" value="${t}" max="${t}" style="width:auto;flex:1">
+   <form id="wform" class="wform"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" value="${todayV??(st?st.last.v:'')}" required>
+   <input id="wdate" type="date" value="${t}" max="${t}" aria-label="Fecha">
    <button class="btn" type="submit">${todayV!=null?'Actualizar':'Guardar'}</button></form></div>
   ${arr.length?`<div class="card"><div class="hstack" style="justify-content:space-between"><h2 style="margin:0">Evolución</h2><div class="seg" id="range">${[[30,'30 d'],[90,'90 d'],[365,'1 año'],[0,'Todo']].map(([v,l])=>`<button data-r="${v}" class="${range===v?'on':''}">${l}</button>`).join('')}</div></div>
    <div class="fig" id="wfig"></div>
@@ -144,7 +144,7 @@ function viewHabitos(){
  const bestStreak=Math.max(0,...H.map(hStreak));
  const phrase=H.length&&doneToday===H.length?'¡Día completo! Así se hace.':PHRASES[new Date().getDate()%PHRASES.length];
  if(openHabit){const h=H.find(x=>x.id===openHabit);if(h)return viewHabit(h);openHabit=null}
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div style="text-align:right"><div class="big">${doneToday}<small>/ ${H.length}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div></div></header>
  <main class="wrap lift">
   ${H.length?`<div class="card"><div class="ring-row">${ringSvg(p,'var(--acc2)')}<div><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bestStreak}</span> ${bestStreak===1?"día":"días"} es tu mejor racha activa</div></div></div></div>
@@ -180,6 +180,8 @@ function viewHabit(h){
    <div class="stat"><span>Próxima meta</span><b>${[3,7,14,21,30,60,100,365].find(n=>n>hStreak(h))||'∞'} días</b></div>
   </div></div>
   <div class="card"><h2>Editar</h2><div class="hstack"><input id="ename" value="${esc(h.name)}" maxlength="40" class="grow" style="flex:1;width:auto"><button class="btn ghost sm" id="erename">Guardar</button></div>
+   <p class="mute" style="font-size:13px;font-weight:700;margin:14px 0 6px">Icono</p><div class="swatches">${Object.keys(ICONS).filter(k=>k!=='check').map(k=>`<button type="button" data-eic="${k}" class="${h.icon===k?'on':''}" style="background:${h.color}" aria-label="Icono">${ico(k)}</button>`).join('')}</div>
+   <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Color</p><div class="swatches">${COLORS.map(c=>`<button type="button" data-ecol="${c}" class="${h.color===c?'on':''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
    <p style="margin:14px 0 0"><button class="btn plain sm" id="edel" style="color:var(--bad)">${delArm===h.id?'Toca otra vez para borrar':'Borrar hábito'}</button></p></div>
  </main>`;
 }
@@ -214,7 +216,7 @@ const totalSecs=p=>p.prep+p.sets*(p.rounds*p.work+(p.rounds-1)*p.rest)+(p.sets-1
 const mmss=s=>Math.floor(s/60)+':'+pad(Math.round(s%60));
 function viewTraining(){
  const P=S.training.presets;
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}Training</h1><p>Temporizador TABATA</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>Temporizador TABATA</p></div>
   <div style="text-align:right"><div class="big">${P.length}<small>rutinas</small></div></div></div></div></header>
  <main class="wrap lift">
   ${P.map(p=>`<div class="card"><div class="preset"><div><div class="pn">${esc(p.name)}</div><div class="chips"><span class="chip">${p.work}s trabajo</span><span class="chip">${p.rest}s descanso</span><span class="chip">${p.rounds} rondas × ${p.sets} ${p.sets===1?'serie':'series'}</span><span class="chip">${mmss(totalSecs(p))} total</span></div>
@@ -318,7 +320,7 @@ function viewInicio(){
  const t=today(),arr=wSeries(),st=wStats(arr),H=S.habits.habits,done=H.filter(h=>h.done[t]).length,p=H.length?done/H.length:0;
  const todayV=S.weight.entries[t],last30=arr.filter(x=>x.d>=addDays(t,-29));
  const best=H.length?Math.max(...H.map(hStreak)):0;
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>${BRAND}Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div><div class="hello">${greeting()}</div><p>${H.length&&done===H.length?'Día completo':H.length?`${H.length-done} ${H.length-done===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'}</p></div></div></div></header>
  <main class="wrap lift">
   <div class="duo">
@@ -334,7 +336,8 @@ function viewInicio(){
 }
 
 // ---------- render y eventos ----------
-let tab='inicio',animNext=true;
+let tab='inicio',animNext=true,booting=store.configured;
+const hadSession=(()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch(e){return false}})();
 function countUp(){
  const el=document.querySelector('.hero .big');if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const tn=el.firstChild;if(!tn||tn.nodeType!==3)return;
@@ -349,7 +352,8 @@ function render(){
  document.body.dataset.tab=tab;
  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
  const y=window.scrollY,app=$('#app');
- const gate=store.configured&&!store.getUser()&&!localMode;
+ // Mientras arranca Supabase, si hay una sesión guardada se muestra la app (sin destello del login).
+ const gate=store.configured&&!store.getUser()&&!localMode&&!(booting&&hadSession);
  $('nav.tabs').hidden=gate;
  if(gate){app.innerHTML=viewLogin();return}
  app.innerHTML=tab==='inicio'?viewInicio():tab==='peso'?viewPeso():tab==='habitos'?viewHabitos():viewTraining();
@@ -397,6 +401,7 @@ document.addEventListener('click',async e=>{
  else if(b.id==='mprev'||b.id==='mnext'){const[y,m]=calMonth.split('-').map(Number);const nd=new Date(y,m-1+(b.id==='mprev'?-1:1),1);calMonth=nd.getFullYear()+'-'+pad(nd.getMonth()+1);render()}
  else if(b.id==='erename'){const h=S.habits.habits.find(x=>x.id===openHabit);h.name=$('#ename').value.trim()||h.name;save('habits');render();toast('Nombre actualizado')}
  else if(b.id==='edel'){if(delArm!==openHabit){delArm=openHabit;render();return}S.habits.habits=S.habits.habits.filter(x=>x.id!==openHabit);openHabit=null;delArm=null;save('habits');render();toast('Hábito borrado')}
+ else if(d.eic||d.ecol){const h=S.habits.habits.find(x=>x.id===openHabit);if(d.eic)h.icon=d.eic;else h.color=d.ecol;save('habits');render()}
  else if(d.ic){newIcon=d.ic;document.querySelectorAll('#hicons button').forEach(x=>x.classList.toggle('on',x===b))}
  else if(d.col){newColor=d.col;document.querySelectorAll('#hcols button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#hicons button').forEach(x=>x.style.background=newColor)}
  else if(b.id==='ics'){const t=$('#htime').value||S.habits.reminder;S.habits.reminder=t;save('habits');const note=$('#remnote');
@@ -417,7 +422,7 @@ document.addEventListener('click',async e=>{
 store.onChange(()=>{renderSync();const u=store.getUser()?.id??null;if(u!==lastUser){lastUser=u;if(u){localMode=false;store.pull(S,DEF).then(()=>{render();scheduleNotif()})}else render()}});
 let lastUser=null;
 render();scheduleNotif();
-store.init().then(u=>{lastUser=u?.id??null;if(u)store.pull(S,DEF).then(()=>{render();scheduleNotif()});else render()}).catch(()=>{});
+store.init().then(u=>{booting=false;lastUser=u?.id??null;if(u)store.pull(S,DEF).then(()=>{render();scheduleNotif()});else render()}).catch(()=>{if(!hadSession)booting=false;render()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;refreshRemSt();scheduleNotif();if(store.getUser()&&!T)store.pull(S,DEF).then(()=>{render();scheduleNotif()})});
 if(native.isNative){refreshRemSt();native.onReminderTap(t=>{if(location.hash!=='#'+t)location.hash=t})}
 else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
