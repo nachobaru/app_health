@@ -4,4 +4,13 @@
     <string name="title_activity_main">Grizz</string>
     <string name="package_name">com.nachobaru.grizz</string>
     <string name="custom_url_scheme">com.nachobaru.grizz</string>
+    <string name="widget_stats_name">Grizz · Hoy</string>
+    <string name="widget_stats_desc">Tu último peso y los hábitos que llevas hoy</string>
+    <string name="widget_weight_label">PESO</string>
+    <string name="widget_habits_label">HÁBITOS HOY</string>
+    <string name="widget_tabata_name">Grizz · TABATA</string>
+    <string name="widget_tabata_desc">Empieza una rutina TABATA guardada con un toque</string>
+    <string name="widget_tabata_label">TABATA</string>
+    <string name="widget_tabata_hint">Toca para empezar</string>
+    <string name="widget_tabata_empty">Crea una rutina en Training</string>
 </resources>

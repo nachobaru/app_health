@@ -14,16 +14,49 @@ export async function openAuthUrl(url) {
   await P('Browser').open({ url, presentationStyle: 'popover' });
 }
 
-// Llama a fn(url) cada vez que Android abre la app con com.nachobaru.grizz://auth…
-export async function onAuthReturn(fn) {
+// Enlaces com.nachobaru.grizz://… con los que Android abre la app (login y widgets).
+// La URL de arranque se lee una sola vez y se entrega a cada manejador que se registre.
+const urlHandlers = [];
+let launchUrl = null;
+if (isNative) {
+  P('App').addListener('appUrlOpen', e => urlHandlers.forEach(h => h(e.url)));
+  launchUrl = P('App').getLaunchUrl().then(r => r?.url || null).catch(() => null);
+}
+function onUrl(fn) {
   if (!isNative) return;
-  const handle = url => {
+  urlHandlers.push(fn);
+  launchUrl.then(u => { if (u) fn(u); });
+}
+
+// Llama a fn(url) cada vez que Android abre la app con com.nachobaru.grizz://auth…
+export function onAuthReturn(fn) {
+  onUrl(url => {
     if (!url || !url.startsWith(AUTH_REDIRECT)) return;
     try { P('Browser').close(); } catch {}
     fn(url);
-  };
-  P('App').addListener('appUrlOpen', e => handle(e.url));
-  try { const r = await P('App').getLaunchUrl(); handle(r?.url); } catch {}
+  });
+}
+
+// ---------- widgets de la pantalla de inicio ----------
+const APP_LINK = 'com.nachobaru.grizz://app/';
+
+// Al tocar un widget: fn(['habitos']) o fn(['tabata', 'abs']).
+export function onWidgetLink(fn) {
+  onUrl(url => {
+    if (!url || !url.startsWith(APP_LINK)) return;
+    fn(url.slice(APP_LINK.length).split(/[?#]/)[0].split('/').filter(Boolean).map(decodeURIComponent));
+  });
+}
+
+// Pasa a los widgets lo que tienen que mostrar (solo si ha cambiado).
+let lastWidgets = '';
+export function updateWidgets(data) {
+  const W = P('GrizzWidgets');
+  if (!W) return;
+  const j = JSON.stringify(data);
+  if (j === lastWidgets) return;
+  lastWidgets = j;
+  W.update(data).catch(() => { lastWidgets = ''; });
 }
 
 // ---------- recordatorio diario de hábitos (notificaciones locales) ----------
