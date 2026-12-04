@@ -24,7 +24,7 @@ Sin Supabase configurado, la app funciona igual pero solo guarda en ese disposit
 
 La misma app empaquetada con [Capacitor](https://capacitorjs.com) como app Android. Añade notificaciones del sistema para el recordatorio diario de hábitos, que llegan aunque la app esté cerrada.
 
-- **Descargar**: cada cambio en `main` compila el APK y lo publica en <https://github.com/nachobaru/app_health/releases/download/android/grizz.apk>. Ábrelo en el móvil y permite instalar apps de esta fuente. Los APK nuevos se instalan encima sin perder nada.
+- **Descargar**: <https://nachobaru.github.io/app_health/descargar/> (página con botón, QR e instrucciones). Cada cambio en `main` compila el APK y lo publica en <https://github.com/nachobaru/app_health/releases/download/android/grizz.apk>. Ábrelo en el móvil y permite instalar apps de esta fuente. Los APK nuevos se instalan encima sin perder nada.
 - **Login**: Google y el enlace por email se abren en el navegador y vuelven a la app por `com.nachobaru.grizz://auth`. Esa dirección tiene que estar en Supabase → Authentication → URL Configuration → *Redirect URLs*.
 - **Recordatorio**: Hábitos → Recordatorio diario → *Activar recordatorio*. Programa un aviso por día durante 30 días; se recalcula cada vez que abres la app o marcas un hábito, y el de hoy no salta si ya lo has marcado todo.
 - **Compilar en local** (necesita Android Studio / Android SDK y Java 21): `npm install` y `npm run apk`. El APK queda en `android/app/build/outputs/apk/debug/`.
@@ -46,6 +46,7 @@ css/styles.css        estilos
 js/app.js             vistas: peso, hábitos, training
 js/store.js           capa de datos (localStorage + Supabase)
 js/config.js          URL y clave pública de Supabase
+descargar/            página de descarga de la app Android
 js/native.js          funciones de la app Android (notificaciones, login)
 android/              proyecto Android de Capacitor
 capacitor.config.json configuración de la app Android
