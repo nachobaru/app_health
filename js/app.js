@@ -496,10 +496,10 @@ setInterval(()=>{const el=document.querySelector('#elapsed span');if(el&&S.train
 const MEALS=[['de','Desayuno'],['co','Comida'],['me','Merienda'],['ce','Cena'],['sn','Snacks']];
 const mealName=m=>(MEALS.find(x=>x[0]===m)||MEALS[0])[1];
 const ACTS=[[1.2,'Sedentario','sin ejercicio'],[1.375,'Ligero','1-3 días/semana'],[1.55,'Moderado','3-5 días/semana'],[1.725,'Alto','6-7 días/semana'],[1.9,'Muy alto','entreno duro + trabajo físico']];
-const AIMS=[['lose','Perder peso','−0,5 kg/semana',-500],['lose2','Perder suave','−0,25 kg/semana',-250],['keep','Mantener','',0],['gain','Ganar músculo','+0,25 kg/semana',250]];
+const AIMS=[['lose1','Perder rápido','−1 kg/semana',-1000],['lose','Perder peso','−0,5 kg/semana',-500],['lose2','Perder suave','−0,25 kg/semana',-250],['keep','Mantener','',0],['gain','Ganar músculo','+0,25 kg/semana',250]];
 const MAC=[['p','Proteína','var(--acc)'],['c','Carbohidratos','var(--acc2)'],['f','Grasa','var(--fat)']];
 const BARCODE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>';
-let nDate=null,nDetOpen=null,GEN=null,genP=null;
+let nDate=null,nDetOpen=null,GEN=null,genP=null,nView='diario',nMonth=null;
 const nDay=()=>nDate||today();
 function loadGen(){
  if(GEN)return Promise.resolve(GEN);
@@ -536,13 +536,52 @@ function kcalRing(eaten,goal){
  const R=52,C=2*Math.PI*R,p=goal?Math.min(1,eaten/goal):0,over=eaten>goal;
  return `<svg class="kring" viewBox="0 0 128 128"><circle cx="64" cy="64" r="${R}" fill="none" stroke="var(--card2)" stroke-width="12"/><circle cx="64" cy="64" r="${R}" fill="none" stroke="${over?'var(--bad)':'var(--acc)'}" stroke-width="12" stroke-linecap="round" class="ringfill" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 64 64)"/><text x="64" y="66" text-anchor="middle" style="fill:var(--ink);font:800 34px 'Barlow Condensed',sans-serif">${Math.round(eaten)}</text><text x="64" y="86" text-anchor="middle">de ${goal} kcal</text></svg>`;
 }
+const nSeg=()=>`<div class="seg trseg">${[['diario','Diario'],['hist','Historial']].map(([k,l])=>`<button data-nv="${k}" class="${nView===k?'on':''}">${l}</button>`).join('')}</div>`;
+// Historial: últimos 7 días contra el objetivo, balance frente al gasto y calendario con las kcal de cada día.
+const nState=(k,goal)=>!k?'':k>goal*1.1?'over':k<goal*.9?'under':'ok';
+function viewNutriHist(){
+ const t=today(),g=nGoal(),days=S.nutrition.days,kc=d=>days[d]?dayTot(d).k:0;
+ const wk=Array.from({length:7},(_,i)=>addDays(t,i-6)),logged=wk.filter(d=>days[d]);
+ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+ const a7=avg(logged.map(kc)),p7=avg(logged.map(d=>dayTot(d).p));
+ const m30=Array.from({length:30},(_,i)=>addDays(t,-i)).filter(d=>days[d]),ok30=m30.filter(d=>nState(kc(d),g.kcal)==='ok').length;
+ const A=autoGoal(),tdee=A.tdee,bal=tdee&&logged.length?logged.reduce((s,d)=>s+kc(d)-tdee,0):null;
+ let streak=0;for(let d=days[t]?t:addDays(t,-1);days[d];d=addDays(d,-1))streak++;
+ // Cambio real de la báscula en la misma semana: último registro hasta hace 7 días (o el primero de la semana) contra el último.
+ const ws=wSeries(),wEnd=ws.at(-1),wStart=wEnd&&([...ws].reverse().find(x=>x.d<=addDays(t,-7))||ws.find(x=>x.d>=addDays(t,-7)));
+ const real=wEnd&&wStart&&wStart.d<wEnd.d&&wEnd.d>=addDays(t,-7)?{v:wEnd.v-wStart.v,from:wStart.d,to:wEnd.d}:null;
+ const W=320,H=150,top=Math.max(g.kcal*1.3,...wk.map(kc)),y=v=>H-24-(v/top)*(H-44),bw=28,gx=i=>18+i*((W-36)/7)+((W-36)/7-bw)/2;
+ const bars=wk.map((d,i)=>{const k=kc(d),st=nState(k,g.kcal),x=gx(i),yy=y(k);return `<rect class="nbar" x="${x}" y="${yy.toFixed(1)}" width="${bw}" height="${Math.max(0,H-24-yy).toFixed(1)}" rx="7" fill="${st==='over'?'var(--bad)':st==='ok'?'var(--acc)':'var(--acc2)'}" ${k?'':'opacity="0"'}/>${k?`<text x="${x+bw/2}" y="${(yy-6).toFixed(1)}" text-anchor="middle" style="font-size:11px;fill:var(--ink);font-weight:700">${Math.round(k)}</text>`:''}<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" style="${d===t?'fill:var(--ink);font-weight:800':''}">${['D','L','M','X','J','V','S'][parse(d).getDay()]}</text>`}).join('');
+ const chart=`<svg class="nweek" viewBox="0 0 ${W} ${H}"><line x1="10" x2="${W-10}" y1="${y(g.kcal).toFixed(1)}" y2="${y(g.kcal).toFixed(1)}" stroke="var(--ink)" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 4"/>${bars}</svg>`;
+ if(!nMonth)nMonth=t.slice(0,7);
+ const [Y,M]=nMonth.split('-').map(Number),first=new Date(Y,M-1,1),dim=new Date(Y,M,0).getDate(),off=(first.getDay()+6)%7;
+ let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
+ for(let d=1;d<=dim;d++){const k=Y+'-'+pad(M)+'-'+pad(d),v=kc(k),st=nState(v,g.kcal);cells+=`<button data-nday="${k}" class="${st} ${k===t?'today':''}" ${k>t?'disabled':''}><b>${d}</b><small>${v?Math.round(v):''}</small></button>`}
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Nutrición</h1><p>Últimos 7 días</p></div>
+  <div style="text-align:right"><div class="big">${a7!=null?Math.round(a7):'–'}<small>kcal</small></div><p style="margin:2px 0 0">${a7!=null?'media diaria':'sin registros esta semana'}</p></div></div></div></header>
+ <main class="wrap lift">${nSeg()}
+  <div class="card"><h2>Esta semana <span class="sub">${logged.length}/7 días apuntados</span></h2>${chart}
+   <div class="hstack mute nleg"><span><i style="background:var(--acc)"></i>en objetivo (±10 %)</span><span><i style="background:var(--acc2)"></i>por debajo</span><span><i style="background:var(--bad)"></i>por encima</span><span><i class="dash"></i>objetivo ${g.kcal} kcal</span></div>
+   ${bal!=null?`<div class="nbal ${bal<0?'down':'up'}"><span class="nlab">Según calorías</span><b>${bal<0?'−':'+'}${fmt(Math.abs(bal)/7700,2)} kg</b><span>Balance de los días apuntados frente a tu gasto (~${tdee} kcal/día): ${bal<0?'−':'+'}${Math.abs(Math.round(bal)).toLocaleString('es-ES')} kcal. Estimación según lo que comes.</span>
+    <div class="nreal">${real?`<b class="${real.v<0?'down':real.v>0?'up':''}">${sgn(real.v)} kg</b><span>Báscula (Peso): ${dmy(real.from)} → ${dmy(real.to)}. El peso diario baila con el agua y la sal: fíate de la tendencia de varias semanas.</span>`:`<span>Registra tu peso en "Peso" al menos dos veces en la semana para compararlo con la báscula.</span>`}</div></div>`:`<p class="mute" style="font-size:13px;margin:12px 0 0">Completa tus datos en Diario → Objetivo diario para ver tu balance frente a lo que gastas.</p>`}</div>
+  <div class="card"><div class="stats">
+   <div class="stat"><span>Proteína media</span><b>${p7!=null?Math.round(p7):'–'} g</b><span>objetivo ${g.p} g</span></div>
+   <div class="stat"><span>En objetivo</span><b>${ok30}/${m30.length}</b><span>días (30 d)</span></div>
+   <div class="stat"><span>Racha</span><b>${streak} ${streak===1?'día':'días'}</b><span>apuntando seguido</span></div>
+  </div></div>
+  <div class="card"><div class="hstack" style="justify-content:space-between;margin-bottom:10px"><button class="btn plain sm" id="nmprev">‹</button><b style="font:800 18px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em">${MES[M-1]} ${Y}</b><button class="btn plain sm" id="nmnext" ${nMonth>=t.slice(0,7)?'disabled style="opacity:.3"':''}>›</button></div>
+   <div class="cal ncal">${['L','M','X','J','V','S','D'].map(d=>`<span class="dn">${d}</span>`).join('')}${cells}</div>
+   <p class="mute" style="font-size:13px;margin:12px 0 0">Toca un día para ver lo que comiste. Los colores comparan con tu objetivo actual.</p></div>
+ </main>`;
+}
 function viewNutri(){
  loadGen();
+ if(nView==='hist')return viewNutriHist();
  const d=nDay(),t=today(),g=nGoal(),tot=dayTot(d),left=Math.round(g.kcal-tot.k),D=S.nutrition.days[d]||{},Y=S.nutrition.days[addDays(d,-1)]||{};
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Nutrición</h1>
    <div class="dnav"><button data-nd="-1" aria-label="Día anterior">‹</button><b>${dayLabel(d)}</b><button data-nd="1" aria-label="Día siguiente" ${d>=t?'disabled':''}>›</button></div></div>
   <div style="text-align:right"><div class="big">${Math.abs(left)}<small>kcal</small></div><p style="margin:2px 0 0">${left>=0?'te quedan':'por encima del objetivo'}</p></div></div></div></header>
- <main class="wrap lift">
+ <main class="wrap lift">${nSeg()}
   <div class="card"><div class="nsum">${kcalRing(tot.k,g.kcal)}<div class="macs">${MAC.map(([k,l,col])=>{const v=tot[k],gg=g[k]||0,pc=gg?Math.min(100,v/gg*100):0;
    return `<div class="mac"><div class="hstack"><b class="grow">${l}</b><span><b>${Math.round(v)}</b><span class="mute"> / ${gg} g</span></span></div><div class="prog"><i style="width:${pc.toFixed(0)}%;background:${v>gg*1.1&&gg?'var(--bad)':col}"></i></div></div>`}).join('')}</div></div>
    ${g.mode==='default'?`<p class="mute" style="font-size:13px;margin:12px 0 0">Objetivo provisional de 2000 kcal. Añade tu ${g.missing.join(', ').replace(/, ([^,]*)$/,' y $1')} abajo para calcular el tuyo.</p>`:''}</div>
@@ -772,6 +811,9 @@ function stopScan(){if(scanSt){clearTimeout(scanSt.t);scanSt.stream?.getTracks()
 function nutriClick(b,d,e){
  const q=e.target.closest('[data-fquick]');
  if(q){const f=fsItems[+q.dataset.fquick];if(f){$('#sheet')?.remove();quickAdd(f)}return true}
+ if(d.nv){nView=d.nv;nMonth=null;animNext=true;render();return true}
+ if(d.nday){nDate=d.nday>=today()?null:d.nday;nView='diario';animNext=true;render();window.scrollTo(0,0);return true}
+ if(b.id==='nmprev'||b.id==='nmnext'){const[y,m]=nMonth.split('-').map(Number);const nd=new Date(y,m-1+(b.id==='nmprev'?-1:1),1);nMonth=nd.getFullYear()+'-'+pad(nd.getMonth()+1);render();return true}
  if(d.nd){const nd=addDays(nDay(),+d.nd);nDate=nd>=today()?null:nd;animNext=true;render();return true}
  if(d.nadd){openFoodSheet(d.nadd);return true}
  if(d.nit){const[m,i]=d.nit.split(':'),it=S.nutrition.days[nDay()]?.[m]?.[+i];if(it){fsMeal=m;openQty(it,m,{m,i:+i})}return true}
@@ -818,6 +860,8 @@ function openSheet(){
    ${u?'<button class="btn plain" id="logout">Cerrar sesión</button>':store.configured?'<button class="btn" id="tologin">Entrar para sincronizar</button>':''}
    <button class="btn ghost" id="export">Exportar mis datos (JSON)</button></div>
   ${native.isNative?'':'<p style="margin:14px 0 0"><a class="btn plain sm" href="descargar/" style="text-decoration:none;display:inline-flex;align-items:center">Descargar la app para Android</a></p>'}
+  <h2 style="margin:20px 0 0;font-size:18px">Menú inferior</h2><p class="mute" style="font-size:13px;margin:4px 0 0">Elige las secciones que quieres ver. Inicio siempre está.</p>
+  <div class="tabtoggles">${Object.entries(TAB_NAMES).map(([k,n])=>`<button data-tabt="${k}" class="${tabOn(k)?'on':''}" aria-label="Mostrar ${n}"><span>${n}</span><i></i></button>`).join('')}</div>
   <h2 style="margin:20px 0 0;font-size:18px">Tema</h2><div class="palettes">${PALETTES.map(([k,n,cs])=>`<button data-pal="${k}" class="${document.documentElement.dataset.palette===k?'on':''}">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}<br>${n}</button>`).join('')}</div>
   ${!store.configured?'<p class="mute" style="font-size:13px;margin:14px 0 0">La sincronización se activa al configurar Supabase en js/config.js.</p>':''}
   ${native.isNative?'<p class="mute" id="appver" style="font-size:13px;margin:16px 0 0"></p>':''}</div>`;
@@ -840,20 +884,26 @@ function viewInicio(){
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div><div class="hello">${greeting()}</div><p>${H.length&&done===H.length?'Día completo':H.length?`${H.length-done} ${H.length-done===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'}</p></div></div></div></header>
  <main class="wrap lift">
-  <div class="duo">
+  ${tabOn('peso')||tabOn('habitos')?`<div class="duo ${tabOn('peso')&&tabOn('habitos')?'':'solo'}">${tabOn('peso')?`
    <a class="card tile" href="#peso"><div class="tlabel">Peso</div><div class="tnum2">${st?fmt(st.last.v):'–'}<small>kg</small></div>
-    <div class="tsub ${st&&st.week<0?'down':st&&st.week>0?'up':''}">${st&&st.week!=null?sgn(st.week)+' kg semana':st?'último registro':'sin registros'}</div>${spark(last30)}</a>
+    <div class="tsub ${st&&st.week<0?'down':st&&st.week>0?'up':''}">${st&&st.week!=null?sgn(st.week)+' kg semana':st?'último registro':'sin registros'}</div>${spark(last30)}</a>`:''}${tabOn('habitos')?`
    <a class="card tile" href="#habitos"><div class="tlabel">Hábitos hoy</div><div class="ring-row" style="margin-top:6px">${ringSvg(p,'var(--acc)')}</div>
-    <div class="tsub"><span class="flame">${FLAME} ${best}</span> ${best===1?'día':'días'} de racha</div></a>
-  </div>
-  ${todayV==null?`<div class="card"><h2>Peso de hoy</h2><form id="wform" class="hstack"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" value="${st?st.last.v:''}" style="width:120px" required><input id="wdate" type="hidden" value="${t}"><button class="btn" type="submit">Guardar</button></form></div>`:''}
-  <div class="card"><h2>Hoy <span class="sub">${done}/${H.length}</span></h2>${H.length?`<ul class="list">${H.map(h=>{const on=!!h.done[t];return `<li><span class="hico" style="background:${h.color};width:36px;height:36px;border-radius:11px">${ico(h.icon)}</span><span class="grow"><b>${esc(h.name)}</b><br><span class="hmeta"><span class="flame">${FLAME} ${hStreak(h)}</span></span></span><button class="check ${on?'on':''}" style="width:44px;height:44px;${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy">${ico('check',3)}</button></li>`}).join('')}</ul>`:`<p class="mute" style="margin:0">Aún no tienes hábitos. <a href="#habitos" style="color:var(--acc);font-weight:700">Crear uno</a></p>`}</div>
-  <div class="card"><h2>Entrenar</h2>${S.training.live?`<p style="margin:0 0 10px"><button class="btn" data-gresume="1" style="width:100%">Continuar: ${esc(S.training.live.name)}</button></p>`:''}${S.training.routines.length?`<div class="hstack" style="margin-bottom:10px">${S.training.routines.map(r=>`<button class="btn" data-gstart="${r.id}" style="display:inline-flex;align-items:center;gap:8px">${ico('pesa')}${esc(r.name)}</button>`).join('')}</div>`:''}<div class="hstack">${S.training.presets.map(pr=>`<button class="btn ghost" data-play="${pr.id}" style="display:inline-flex;align-items:center;gap:8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${esc(pr.name)} · ${mmss(totalSecs(pr))}</button>`).join('')}</div></div>
+    <div class="tsub"><span class="flame">${FLAME} ${best}</span> ${best===1?'día':'días'} de racha</div></a>`:''}
+  </div>`:''}
+  ${todayV==null&&tabOn('peso')?`<div class="card"><h2>Peso de hoy</h2><form id="wform" class="hstack"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" value="${st?st.last.v:''}" style="width:120px" required><input id="wdate" type="hidden" value="${t}"><button class="btn" type="submit">Guardar</button></form></div>`:''}
+  ${tabOn('habitos')?`<div class="card"><h2>Hoy <span class="sub">${done}/${H.length}</span></h2>${H.length?`<ul class="list">${H.map(h=>{const on=!!h.done[t];return `<li><span class="hico" style="background:${h.color};width:36px;height:36px;border-radius:11px">${ico(h.icon)}</span><span class="grow"><b>${esc(h.name)}</b><br><span class="hmeta"><span class="flame">${FLAME} ${hStreak(h)}</span></span></span><button class="check ${on?'on':''}" style="width:44px;height:44px;${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy">${ico('check',3)}</button></li>`}).join('')}</ul>`:`<p class="mute" style="margin:0">Aún no tienes hábitos. <a href="#habitos" style="color:var(--acc);font-weight:700">Crear uno</a></p>`}</div>`:''}
+  ${tabOn('training')?`<div class="card"><h2>Entrenar</h2>${S.training.live?`<p style="margin:0 0 10px"><button class="btn" data-gresume="1" style="width:100%">Continuar: ${esc(S.training.live.name)}</button></p>`:''}${S.training.routines.length?`<div class="hstack" style="margin-bottom:10px">${S.training.routines.map(r=>`<button class="btn" data-gstart="${r.id}" style="display:inline-flex;align-items:center;gap:8px">${ico('pesa')}${esc(r.name)}</button>`).join('')}</div>`:''}<div class="hstack">${S.training.presets.map(pr=>`<button class="btn ghost" data-play="${pr.id}" style="display:inline-flex;align-items:center;gap:8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${esc(pr.name)} · ${mmss(totalSecs(pr))}</button>`).join('')}</div></div>`:''}
  </main>`;
 }
 
 // ---------- render y eventos ----------
 const TABS=['inicio','peso','habitos','training','nutricion'];
+// Secciones del menú inferior (Cuenta → Menú inferior). Se guarda en este dispositivo, como el tema.
+const TAB_NAMES={peso:'Peso',habitos:'Hábitos',training:'Training',nutricion:'Nutrición'};
+let tabsOff=(()=>{try{return JSON.parse(localStorage.getItem('salud.tabsOff'))||[]}catch(e){return []}})();
+const tabOn=k=>!tabsOff.includes(k);
+function applyTabs(){let n=0;document.querySelectorAll('nav.tabs a').forEach(a=>{const on=a.dataset.t==='inicio'||tabOn(a.dataset.t);a.hidden=!on;if(on)n++});$('nav.tabs .wrap')?.style.setProperty('--ntabs',n)}
+function toggleTab(k){tabsOff=tabOn(k)?[...tabsOff,k]:tabsOff.filter(x=>x!==k);try{localStorage.setItem('salud.tabsOff',JSON.stringify(tabsOff))}catch(e){}applyTabs();document.querySelectorAll('[data-tabt]').forEach(b=>b.classList.toggle('on',tabOn(b.dataset.tabt)));if(tab==='inicio')render()}
 let tab='inicio',animNext=true,booting=store.configured;
 const hadSession=(()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch(e){return false}})();
 function countUp(){
@@ -867,7 +917,7 @@ function countUp(){
 function render(){
  if(T)return;
  const h=location.hash.slice(1);tab=TABS.includes(h)?h:'inicio';
- document.body.dataset.tab=tab;
+ document.body.dataset.tab=tab;applyTabs();
  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
  const y=window.scrollY,app=$('#app');
  // Mientras arranca Supabase, si hay una sesión guardada se muestra la app (sin destello del login).
@@ -889,7 +939,7 @@ function pushWidgets(){
   habits:{total:H.length,done:H.filter(h=>h.done[t]).length,streak:Math.max(0,...H.map(hStreak))},
   presets:S.training.presets.slice(0,4).map(p=>({id:p.id,name:p.name,info:`${p.work}s/${p.rest}s · ${mmss(totalSecs(p))}`}))});
 }
-window.addEventListener('hashchange',()=>{$('#sheet2')?.remove();stopScan();qf=null;nDate=null;nDetOpen=null;animNext=true;openHabit=null;calMonth=null;editing=null;delArm=null;if(gv!=='session')gv=null;else if(location.hash!=='#training')gv=null;render();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{$('#sheet2')?.remove();stopScan();qf=null;nDate=null;nDetOpen=null;nMonth=null;animNext=true;openHabit=null;calMonth=null;editing=null;delArm=null;if(gv!=='session')gv=null;else if(location.hash!=='#training')gv=null;render();window.scrollTo(0,0)});
 
 document.addEventListener('submit',e=>{
  e.preventDefault();const id=e.target.id;
@@ -964,6 +1014,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='gear'){openSheet();return}
  if(b.id==='fab'){openHabitSheet();return}
  if(d.pal){setPalette(d.pal);return}
+ if(d.tabt){toggleTab(d.tabt);return}
  if(b.id==='sclose'){$('#sheet')?.remove();return}
  if(b.id==='logout'){$('#sheet')?.remove();await store.signOut();store.resetLocal(S,DEF);localMode=false;try{localStorage.removeItem('salud.localMode')}catch(e){}render();return}
  if(b.id==='tologin'){$('#sheet')?.remove();localMode=false;try{localStorage.removeItem('salud.localMode')}catch(e){}render();return}
