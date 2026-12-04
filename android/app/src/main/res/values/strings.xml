@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Grizz</string>
+    <string name="title_activity_main">Grizz</string>
+    <string name="package_name">com.nachobaru.grizz</string>
+    <string name="custom_url_scheme">com.nachobaru.grizz</string>
+</resources>
