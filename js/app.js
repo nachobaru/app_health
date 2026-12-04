@@ -29,7 +29,7 @@ const ICONS={
 };
 const ico=(k,sw=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]||ICONS.check}</svg>`;
 const FLAME='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg>';
-const COLORS=['#0fb37a','#2d5bff','#ff5a1f','#8b5cf6','#e8457c','#f2a900','#0aa5c2'];
+const COLORS=['#ff5a1f','#f2a93b','#c8f53c','#35e0c2','#ff4d6d','#9b8cff','#e8dccb'];
 
 // ---------- estado y persistencia ----------
 const DEF={
@@ -79,7 +79,7 @@ function viewPeso(){
    <button class="btn" type="submit">${todayV!=null?'Actualizar':'Guardar'}</button></form></div>
   ${arr.length?`<div class="card"><div class="hstack" style="justify-content:space-between"><h2 style="margin:0">Evolución</h2><div class="seg" id="range">${[[30,'30 d'],[90,'90 d'],[365,'1 año'],[0,'Todo']].map(([v,l])=>`<button data-r="${v}" class="${range===v?'on':''}">${l}</button>`).join('')}</div></div>
    <div class="fig" id="wfig"></div>
-   <div class="hstack mute" style="font-size:13px;font-weight:600;gap:16px;margin-top:4px"><span><b style="color:var(--blue)">●</b> registro diario</span><span><b style="color:var(--ink)">—</b> media 7 días</span>${g?'<span><b style="color:var(--green)">- -</b> objetivo</span>':''}</div></div>
+   <div class="hstack mute" style="font-size:13px;font-weight:600;gap:16px;margin-top:4px"><span><b style="color:var(--acc)">●</b> registro diario</span><span><b style="color:var(--ink)">—</b> media 7 días</span>${g?'<span><b style="color:var(--acc2)">- -</b> objetivo</span>':''}</div></div>
   <div class="card"><h2>Estadísticas</h2><div class="stats">
    <div class="stat"><span>Cambio semanal</span><b class="${st.week>0?'up':st.week<0?'down':''}">${sgn(st.week)} kg</b><span>media 7 d vs anterior</span></div>
    <div class="stat"><span>Tendencia</span><b class="${st.slope>0?'up':st.slope<0?'down':''}">${sgn(st.slope,2)}</b><span>kg/semana (30 d)</span></div>
@@ -89,7 +89,7 @@ function viewPeso(){
    <div class="stat"><span>${st.bmi?'IMC':'Racha de registro'}</span><b>${st.bmi?fmt(st.bmi):st.streak+(st.streak===1?' día':' días')}</b><span>${st.bmi?bmiLabel(st.bmi):'seguidos'}</span></div>
   </div></div>${goalHtml}
   <div class="card"><h2>Últimos registros <span class="sub">${st.count} en total</span></h2><ul class="list">${arr.slice(-10).reverse().map((p,i,a)=>{const prev=arr[arr.length-2-i];const dl=prev?p.v-prev.v:null;const d=parse(p.d);return `<li><span class="grow"><b>${d.getDate()} ${MESC[d.getMonth()]}</b> <span class="mute">${['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()]}</span></span><span class="${dl>0?'up':dl<0?'down':'mute'}" style="font-size:14px;font-weight:700">${dl==null?'':sgn(dl)}</span><b style="width:70px;text-align:right">${fmt(p.v)}</b><button class="x" data-del="${p.d}" aria-label="Borrar">×</button></li>`}).join('')}</ul></div>`
-  :`<div class="card empty"><svg viewBox="0 0 120 80" fill="none"><path d="M6 60 30 44l20 10 26-30 20 12 14-14" stroke="var(--blue)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/><circle cx="110" cy="22" r="7" fill="var(--blue)"/></svg><b style="color:var(--ink)">Tu gráfica empieza hoy</b><br>Registra tu peso cada mañana y aquí verás la curva, la tendencia y tu cambio semanal.<br><br><button class="btn ghost sm" id="demoW">Ver con datos de ejemplo</button></div>`}
+  :`<div class="card empty"><svg viewBox="0 0 120 80" fill="none"><path d="M6 60 30 44l20 10 26-30 20 12 14-14" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/><circle cx="110" cy="22" r="7" fill="var(--acc)"/></svg><b style="color:var(--ink)">Tu gráfica empieza hoy</b><br>Registra tu peso cada mañana y aquí verás la curva, la tendencia y tu cambio semanal.<br><br><button class="btn ghost sm" id="demoW">Ver con datos de ejemplo</button></div>`}
   <div class="card"><h2>Ajustes</h2><div class="form">
    <label>Objetivo (kg)<input id="wgoal" type="number" step="0.1" inputmode="decimal" value="${g??''}" placeholder="p. ej. 78"></label>
    <label>Altura (cm)<input id="wh" type="number" inputmode="numeric" value="${S.weight.height??''}" placeholder="para el IMC"></label></div>
@@ -111,14 +111,14 @@ function drawChart(){
  let s='';
  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v,step<1?1:0)}</text>`;
  const nT=W<420?3:5;for(let i=0;i<=nT;i++){const d=addDays(d0,Math.round(span*i/nT)),dd=parse(d);s+=`<text x="${x(d)}" y="${H-6}" text-anchor="${i==0?'start':i==nT?'end':'middle'}">${dd.getDate()} ${MESC[dd.getMonth()]}</text>`}
- if(g)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--green)" stroke-width="2" stroke-dasharray="6 5"/>`;
+ if(g)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="6 5"/>`;
  const line=pts.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+','+y(p.v).toFixed(1)).join('');
- s+=`<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--blue)" stop-opacity=".32"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>`;
- if(pts.length>1)s+=`<path d="${line}L${x(pts.at(-1).d)},${H-m.b}L${x(pts[0].d)},${H-m.b}Z" fill="url(#wg)"/><path d="${line}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-opacity=".55" stroke-linejoin="round"/>`;
+ s+=`<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".32"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>`;
+ if(pts.length>1)s+=`<path d="${line}L${x(pts.at(-1).d)},${H-m.b}L${x(pts[0].d)},${H-m.b}Z" fill="url(#wg)"/><path d="${line}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-opacity=".55" stroke-linejoin="round"/>`;
  const ma=pts.map(p=>({d:p.d,v:avgBetween(all,addDays(p.d,-6),p.d)}));
  if(ma.length>1)s+=`<path d="${ma.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+','+y(p.v).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
- const r=pts.length>60?2:3.5;s+=pts.map(p=>`<circle cx="${x(p.d)}" cy="${y(p.v)}" r="${r}" fill="var(--blue)"/>`).join('');
- const L=pts.at(-1);s+=`<circle cx="${x(L.d)}" cy="${y(L.v)}" r="7" fill="var(--blue)" stroke="var(--bg)" stroke-width="3"/><text x="${Math.min(x(L.d),W-m.r)}" y="${y(L.v)-14}" text-anchor="end" style="fill:var(--ink);font-weight:800;font-size:14px;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${fmt(L.v)}</text>`;
+ const r=pts.length>60?2:3.5;s+=pts.map(p=>`<circle cx="${x(p.d)}" cy="${y(p.v)}" r="${r}" fill="var(--acc)"/>`).join('');
+ const L=pts.at(-1);s+=`<circle cx="${x(L.d)}" cy="${y(L.v)}" r="7" fill="var(--acc)" stroke="var(--bg)" stroke-width="3"/><text x="${Math.min(x(L.d),W-m.r)}" y="${y(L.v)-14}" text-anchor="end" style="fill:var(--ink);font-weight:800;font-size:14px;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${fmt(L.v)}</text>`;
  el.innerHTML=`<svg>${s}</svg>`;
 }
 const chartRO=new ResizeObserver(()=>drawChart());
@@ -140,12 +140,12 @@ function viewHabitos(){
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1>Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div style="text-align:right"><div class="big">${doneToday}<small>/ ${H.length}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div></div></header>
  <main class="wrap lift">
-  ${H.length?`<div class="card"><div class="ring-row">${ringSvg(p,'var(--green)')}<div><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bestStreak}</span> días es tu mejor racha activa</div></div></div></div>
+  ${H.length?`<div class="card"><div class="ring-row">${ringSvg(p,'var(--acc2)')}<div><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bestStreak}</span> días es tu mejor racha activa</div></div></div></div>
   ${H.map(h=>{const on=!!h.done[t],st=hStreak(h);return `<div class="card"><div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
    <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st} ${st===1?'día':'días'}</span><span>${Math.round(hRate(h)*100)}% este mes</span></div></div>
    <button class="check ${on?'on':''}" style="${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy">${ico('check',3)}</button></div>
    <div class="week">${Array.from({length:14},(_,i)=>{const d=addDays(t,i-13);return `<i title="${d}" style="${h.done[d]?'background:'+h.color:d<h.created?'opacity:.35':''}"></i>`}).join('')}</div></div>`}).join('')}`
-  :`<div class="card empty"><svg viewBox="0 0 120 80"><g fill="var(--green)">${Array.from({length:21},(_,i)=>`<rect x="${6+(i%7)*16}" y="${8+Math.floor(i/7)*24}" width="12" height="18" rx="4" opacity="${[1,1,1,.2,1,1,1,1,.2,1,1,1,1,1,1,1,1,1,1,.2,.2][i]}"/>`).join('')}</g></svg><b style="color:var(--ink)">Crea tu primer hábito</b><br>Márcalo cada día y mira cómo crece tu racha.</div>`}
+  :`<div class="card empty"><svg viewBox="0 0 120 80"><g fill="var(--acc2)">${Array.from({length:21},(_,i)=>`<rect x="${6+(i%7)*16}" y="${8+Math.floor(i/7)*24}" width="12" height="18" rx="4" opacity="${[1,1,1,.2,1,1,1,1,.2,1,1,1,1,1,1,1,1,1,1,.2,.2][i]}"/>`).join('')}</g></svg><b style="color:var(--ink)">Crea tu primer hábito</b><br>Márcalo cada día y mira cómo crece tu racha.</div>`}
   <div class="card"><h2>Nuevo hábito</h2><form id="hform"><input id="hname" maxlength="40" placeholder="p. ej. Beber 2 L de agua, Leer 20 min…" required>
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Icono</p><div class="swatches" id="hicons">${Object.keys(ICONS).filter(k=>k!=='check').map(k=>`<button type="button" data-ic="${k}" class="${newIcon===k?'on':''}" style="background:${newColor}">${ico(k)}</button>`).join('')}</div>
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Color</p><div class="swatches" id="hcols">${COLORS.map(c=>`<button type="button" data-col="${c}" class="${newColor===c?'on':''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
@@ -162,7 +162,7 @@ function viewHabit(h){
  for(let d=1;d<=days;d++){const k=Y+'-'+pad(M)+'-'+pad(d);const fut=k>t,on=!!h.done[k],miss=!on&&!fut&&k>=h.created&&k<t;
   cells+=`<button data-day="${k}" class="${on?'done':''} ${miss?'miss':''} ${k===t?'today':''}" style="${on?'background:'+h.color:''}" ${fut?'disabled':''}>${d}</button>`}
  const monthDone=Object.keys(h.done).filter(k=>h.done[k]&&k.startsWith(calMonth)).length;
- return `<header class="hero" style="background:${h.color}"><div class="wrap"><button class="btn sm" style="background:rgba(255,255,255,.22)" id="back">‹ Hábitos</button>
+ return `<header class="hero" style="background:${h.color};color:#17120f;--mute:#17120fb3;--ink:#17120f"><div class="wrap"><button class="btn sm" style="background:#17120f22;color:#17120f" id="back">‹ Hábitos</button>
   <div class="row" style="margin-top:14px"><div><h1>${esc(h.name)}</h1><p>desde el ${parse(h.created).getDate()} de ${MES[parse(h.created).getMonth()]}</p></div><div style="text-align:right"><div class="big">${hStreak(h)}<small>${hStreak(h)===1?'día':'días'}</small></div><p style="margin:2px 0 0">racha actual</p></div></div></div></header>
  <main class="wrap lift">
   <div class="card"><div class="hstack" style="justify-content:space-between;margin-bottom:12px"><button class="btn plain sm" id="mprev">‹</button><h2 style="margin:0;text-transform:capitalize">${MES[M-1]} ${Y}</h2><button class="btn plain sm" id="mnext" ${calMonth>=t.slice(0,7)?'disabled style="opacity:.3"':''}>›</button></div>
@@ -177,20 +177,20 @@ function viewHabit(h){
    <div class="stat"><span>Próxima meta</span><b>${[3,7,14,21,30,60,100,365].find(n=>n>hStreak(h))||'∞'} días</b></div>
   </div></div>
   <div class="card"><h2>Editar</h2><div class="hstack"><input id="ename" value="${esc(h.name)}" maxlength="40" class="grow" style="flex:1;width:auto"><button class="btn ghost sm" id="erename">Guardar</button></div>
-   <p style="margin:14px 0 0"><button class="btn plain sm" id="edel" style="color:var(--red)">${delArm===h.id?'Toca otra vez para borrar':'Borrar hábito'}</button></p></div>
+   <p style="margin:14px 0 0"><button class="btn plain sm" id="edel" style="color:var(--bad)">${delArm===h.id?'Toca otra vez para borrar':'Borrar hábito'}</button></p></div>
  </main>`;
 }
 let delArm=null;
 function buildICS(time){
  const [hh,mm]=time.split(':');const d=today().replace(/-/g,'');
- return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MiSalud//ES','BEGIN:VEVENT','UID:habitos-'+uid()+'@misalud','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+d+'T'+hh+mm+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Marcar mis hábitos','DESCRIPTION:Abre Mi Salud y marca los hábitos de hoy. ¡No rompas la racha!','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Marcar mis hábitos','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Grizz//ES','BEGIN:VEVENT','UID:habitos-'+uid()+'@grizz','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+d+'T'+hh+mm+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Marcar mis hábitos','DESCRIPTION:Abre Grizz Health y marca los hábitos de hoy. ¡No rompas la racha!','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Marcar mis hábitos','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
 }
 let notifTimer=null;
 function scheduleNotif(){
  clearTimeout(notifTimer);
  try{if(!('Notification' in window)||Notification.permission!=='granted')return}catch(e){return}
  const [hh,mm]=S.habits.reminder.split(':').map(Number);const now=new Date(),at=new Date();at.setHours(hh,mm,0,0);if(at<=now)at.setDate(at.getDate()+1);
- notifTimer=setTimeout(()=>{const pend=S.habits.habits.filter(h=>!h.done[today()]).length;if(pend)try{new Notification('Mi Salud',{body:`Te quedan ${pend} hábitos por marcar hoy`})}catch(e){}scheduleNotif()},at-now);
+ notifTimer=setTimeout(()=>{const pend=S.habits.habits.filter(h=>!h.done[today()]).length;if(pend)try{new Notification('Grizz Health',{body:`Te quedan ${pend} hábitos por marcar hoy`})}catch(e){}scheduleNotif()},at-now);
 }
 
 // ---------- training ----------
@@ -214,14 +214,14 @@ function presetForm(){
  const f=(k,l,min,max)=>`<label>${l}<input type="number" inputmode="numeric" id="p_${k}" value="${p[k]}" min="${min}" max="${max}" required></label>`;
  return `<form id="pform" class="form"><label class="full">Nombre<input id="p_name" value="${esc(p.name)}" maxlength="30" placeholder="p. ej. Cardio, Piernas…" required></label>
   ${f('work','Trabajo (s)',5,600)}${f('rest','Descanso (s)',0,600)}${f('rounds','Rondas',1,50)}${f('sets','Series',1,20)}${f('setRest','Descanso entre series (s)',0,900)}${f('prep','Preparación (s)',0,120)}
-  <div class="full hstack"><button class="btn" type="submit">${editing&&editing!=='new'?'Guardar cambios':'Guardar rutina'}</button>${editing&&editing!=='new'?`<button class="btn plain" type="button" id="pcancel">Cancelar</button><button class="btn plain" type="button" id="pdel" style="color:var(--red)">${delArm===editing?'Confirmar borrado':'Borrar'}</button>`:''}</div></form>`;
+  <div class="full hstack"><button class="btn" type="submit">${editing&&editing!=='new'?'Guardar cambios':'Guardar rutina'}</button>${editing&&editing!=='new'?`<button class="btn plain" type="button" id="pcancel">Cancelar</button><button class="btn plain" type="button" id="pdel" style="color:var(--bad)">${delArm===editing?'Confirmar borrado':'Borrar'}</button>`:''}</div></form>`;
 }
 // motor del temporizador
 let T=null,actx=null;
 function beep(f=880,d=.12,v=.25){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(v,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
 function startTimer(p){
- const ph=[];if(p.prep)ph.push({k:'prep',n:'Prepárate',s:p.prep,c:'#6b5cff'});
- for(let s=1;s<=p.sets;s++){for(let r=1;r<=p.rounds;r++){ph.push({k:'work',n:'¡Dale!',s:p.work,c:'#ff5a1f',r,set:s});if(r<p.rounds&&p.rest)ph.push({k:'rest',n:'Descansa',s:p.rest,c:'#0fb37a',r,set:s})}if(s<p.sets&&p.setRest)ph.push({k:'setrest',n:'Pausa larga',s:p.setRest,c:'#2d5bff',set:s})}
+ const ph=[];if(p.prep)ph.push({k:'prep',n:'Prepárate',s:p.prep,c:'var(--prep)'});
+ for(let s=1;s<=p.sets;s++){for(let r=1;r<=p.rounds;r++){ph.push({k:'work',n:'¡Dale!',s:p.work,c:'var(--acc)',r,set:s});if(r<p.rounds&&p.rest)ph.push({k:'rest',n:'Descansa',s:p.rest,c:'var(--rest)',r,set:s})}if(s<p.sets&&p.setRest)ph.push({k:'setrest',n:'Pausa larga',s:p.setRest,c:'var(--prep)',set:s})}
  T={p,ph,i:0,left:ph[0].s,run:true,last:performance.now(),lastBeep:null,wl:null};
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
  try{navigator.wakeLock?.request('screen').then(l=>T&&(T.wl=l)).catch(()=>{})}catch(e){}
@@ -239,14 +239,23 @@ function drawTimer(){
  const el=$('#timer');if(!el||!T)return;const c=T.ph[T.i],nx=T.ph[T.i+1];
  const R=46,C=2*Math.PI*R,frac=Math.max(0,T.left/c.s);
  const elapsed=T.ph.slice(0,T.i).reduce((a,b)=>a+b.s,0)+c.s-T.left,tot=T.ph.reduce((a,b)=>a+b.s,0);
- el.style.setProperty('--ph',c.c);
- el.innerHTML=`<div style="text-align:center"><div style="font-weight:700;opacity:.85">${esc(T.p.name)}</div><div class="ph">${c.n}</div></div>
-  <div class="tring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="6"/><circle cx="50" cy="50" r="${R}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*frac} ${C}"/></svg><div class="tnum">${Math.max(0,Math.ceil(T.left))}</div></div>
-  <div style="text-align:center"><div class="info"><span>Ronda ${c.r||'–'}/${T.p.rounds}</span><span>Serie ${c.set||1}/${T.p.sets}</span><span>${mmss(Math.max(0,tot-elapsed))}</span></div>
-  <div class="next" style="margin-top:6px">${nx?'Siguiente: '+nx.n.replace('¡','').replace('!','')+' · '+nx.s+'s':'Último intervalo'}</div></div>
+ if(!el.dataset.built){
+  el.dataset.built='1';
+  el.innerHTML=`<div style="text-align:center"><div style="font-weight:700;opacity:.8">${esc(T.p.name)}</div><div class="ph" id="tph"></div></div>
+  <div class="tring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="6"/><circle id="tarc" cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg><div class="tnum" id="tnum"></div></div>
+  <div style="text-align:center"><div class="info" id="tinfo"></div><div class="next" id="tnext" style="margin-top:6px"></div></div>
   <div class="ctl"><button id="tstop" aria-label="Terminar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
-  <button class="main" id="tpause" aria-label="Pausa">${T.run?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'}</button>
+  <button class="main" id="tpause" aria-label="Pausa"></button>
   <button id="tskip" aria-label="Saltar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg></button></div>`;
+ }
+ const set=(id,v,prop='textContent')=>{const n=document.getElementById(id);if(n&&n[prop]!==v)n[prop]=v};
+ el.style.setProperty('--ph',c.c);el.style.setProperty('--phInk',c.k==='work'||c.k==='rest'?'var(--accInk)':'var(--ink)');
+ set('tph',c.n);set('tnum',String(Math.max(0,Math.ceil(T.left))));
+ document.getElementById('tarc').setAttribute('stroke-dasharray',(C*frac).toFixed(2)+' '+C);
+ set('tinfo',`<span>Ronda ${c.r||'–'}/${T.p.rounds}</span><span>Serie ${c.set||1}/${T.p.sets}</span><span>${mmss(Math.max(0,tot-elapsed))}</span>`,'innerHTML');
+ set('tnext',nx?'Siguiente: '+nx.n.replace('¡','').replace('!','')+' · '+nx.s+'s':'Último intervalo');
+ const ic=T.run?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+ const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic}
 }
 function stopTimer(){if(!T)return;cancelAnimationFrame(T.raf);try{T.wl?.release()}catch(e){}T=null;$('#timer')?.remove()}
 function finishTimer(){const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTimeout(()=>beep(1320,.2),250);setTimeout(()=>beep(1760,.5),500);stopTimer();toast(`¡${n} completado! ${mmss(dur)} de trabajo.`)}
@@ -254,12 +263,15 @@ function finishTimer(){const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTime
 // ---------- cuenta ----------
 let loginSent=null;
 function viewLogin(){
- return `<div class="login"><div class="wrap"><h1>Mi Salud</h1><p style="font-size:18px;font-weight:600;opacity:.92;margin:0">Tu peso, tus hábitos y tus entrenos, sincronizados en todos tus dispositivos.</p>
+ return `<div class="login"><div class="wrap"><h1>Grizz<br>Health</h1><p style="font-size:18px;font-weight:600;opacity:.92;margin:0">Tu peso, tus hábitos y tus entrenos, sincronizados en todos tus dispositivos.</p>
   <div class="card">${loginSent?`<h2>Revisa tu correo</h2><p style="margin:0">Te hemos enviado un enlace a <b>${esc(loginSent)}</b>. Ábrelo en este dispositivo para entrar.</p><p style="margin:14px 0 0"><button class="btn plain sm" id="relogin">Usar otro correo</button></p>`
-  :`<h2>Entrar</h2><form id="lform"><input id="lemail" type="email" autocomplete="email" placeholder="tu@correo.com" required><p style="margin:12px 0 0"><button class="btn" type="submit" style="width:100%">Enviarme un enlace de acceso</button></p></form>
+  :`<h2>Entrar</h2><button class="btn plain" id="google" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid var(--line);background:var(--bg)"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Entrar con Google</button>
+  <p class="mute" style="text-align:center;font-size:13px;margin:12px 0">o con tu email</p><form id="lform"><input id="lemail" type="email" autocomplete="email" placeholder="tu@correo.com" required><p style="margin:12px 0 0"><button class="btn" type="submit" style="width:100%">Enviarme un enlace de acceso</button></p></form>
   <p class="mute" style="font-size:13px;margin:12px 0 0">Sin contraseñas: recibirás un enlace por email.</p>`}
   <p style="margin:14px 0 0"><button class="btn plain sm" id="localbtn">Usar sin cuenta en este dispositivo</button></p></div></div></div>`;
 }
+const PALETTES=[['grizzly','Grizzly',['#17120f','#ff5a1f','#f2a93b']],['bosque','Bosque y lima',['#0f241d','#c8f53c','#ff7a45']],['atleta','Rojo atleta',['#ffffff','#0d0d0d','#ff2d2d']],['glaciar','Glaciar',['#10161d','#35e0c2','#ff7a59']]];
+function setPalette(k){document.documentElement.dataset.palette=k;try{localStorage.setItem('salud.palette',k)}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('[data-pal]').forEach(b=>b.classList.toggle('on',b.dataset.pal===k));render()}
 function openSheet(){
  const u=store.getUser();
  const el=document.createElement('div');el.className='sheet';el.id='sheet';
@@ -268,6 +280,7 @@ function openSheet(){
   <div class="hstack" style="margin-top:16px">
    ${u?'<button class="btn plain" id="logout">Cerrar sesión</button>':store.configured?'<button class="btn" id="tologin">Entrar para sincronizar</button>':''}
    <button class="btn ghost" id="export">Exportar mis datos (JSON)</button></div>
+  <h2 style="margin:20px 0 0;font-size:18px">Colores</h2><div class="palettes">${PALETTES.map(([k,n,cs])=>`<button data-pal="${k}" class="${document.documentElement.dataset.palette===k?'on':''}">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}<br>${n}</button>`).join('')}</div>
   ${!store.configured?'<p class="mute" style="font-size:13px;margin:14px 0 0">La sincronización se activa al configurar Supabase en js/config.js.</p>':''}</div>`;
  document.body.appendChild(el);
 }
@@ -308,11 +321,13 @@ document.addEventListener('click',async e=>{
  if(e.target.id==='sheet'){e.target.remove();return}
  const b=e.target.closest('button,[data-open]');if(!b)return;const d=b.dataset;
  if(b.id==='gear'){openSheet();return}
+ if(d.pal){setPalette(d.pal);return}
  if(b.id==='sclose'){$('#sheet')?.remove();return}
  if(b.id==='logout'){$('#sheet')?.remove();await store.signOut();localMode=false;try{localStorage.removeItem('salud.localMode')}catch(e){}render();return}
  if(b.id==='tologin'){$('#sheet')?.remove();localMode=false;try{localStorage.removeItem('salud.localMode')}catch(e){}render();return}
- if(b.id==='export'){download('mi-salud-'+today()+'.json',JSON.stringify(S,null,2),'application/json');return}
+ if(b.id==='export'){download('grizz-'+today()+'.json',JSON.stringify(S,null,2),'application/json');return}
  if(b.id==='localbtn'){localMode=true;try{localStorage.setItem('salud.localMode','1')}catch(e){}render();return}
+ if(b.id==='google'){store.signInWithGoogle().catch(err=>toast('No se pudo entrar con Google: '+(err.message||'error')));return}
  if(b.id==='relogin'){loginSent=null;render();return}
  if(d.r!=null){range=+d.r;render()}
  else if(d.del){delete S.weight.entries[d.del];save('weight');render();toast('Registro borrado')}

@@ -81,6 +81,12 @@ export async function signIn(email) {
   if (error) throw error;
 }
 
+export async function signInWithGoogle() {
+  const redirect = location.origin + location.pathname;
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect } });
+  if (error) throw error;
+}
+
 export async function signOut() {
   await sb?.auth.signOut();
   user = null;

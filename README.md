@@ -1,4 +1,4 @@
-# Mi Salud
+# Grizz Health
 
 App personal de salud, pensada para el móvil e instalable en la pantalla de inicio (PWA).
 
@@ -13,6 +13,7 @@ Sin build: HTML, CSS y JavaScript plano. Los datos se guardan en el dispositivo 
 1. **Supabase**: crea un proyecto en [supabase.com](https://supabase.com).
    - SQL Editor → pega y ejecuta [`supabase/schema.sql`](supabase/schema.sql).
    - Authentication → URL Configuration → pon la URL de GitHub Pages (`https://nachobaru.github.io/app_health/`) en *Site URL* y en *Redirect URLs*.
+   - Login con Google (opcional): en Google Cloud crea un cliente OAuth de tipo *Aplicación web* con el URI de redirección `https://<ref>.supabase.co/auth/v1/callback`, y pega el Client ID y el Client Secret en Supabase → Authentication → Sign In / Providers → Google.
    - Project Settings → API → copia la *Project URL* y la clave *anon / publishable* en [`js/config.js`](js/config.js). Nunca uses la clave *service_role / secret* en la app.
 2. **GitHub Pages**: Settings → Pages → Source: *GitHub Actions*. Cada push a `main` publica la app.
 3. **Móvil**: abre la URL, entra con tu email y usa "Añadir a pantalla de inicio".

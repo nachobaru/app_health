@@ -1,6 +1,6 @@
 // Service worker: guarda la app para abrirla sin conexión.
 // Sube la versión cuando cambien los archivos para forzar la actualización.
-const CACHE = 'mi-salud-v1';
+const CACHE = 'grizz-v5';
 const ASSETS = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/store.js', 'js/config.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
