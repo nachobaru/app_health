@@ -189,3 +189,50 @@ body[data-tab=habitos] main{padding-bottom:calc(170px + env(safe-area-inset-bott
 .wform input{width:100%;min-width:0}
 .wform .btn{grid-column:1/-1}
 .hero .row.withgear>div:first-child>p:first-of-type{margin-top:10px;min-height:20px}
+/* ---------- musculación ---------- */
+.trseg{margin:0 0 12px}
+.trseg button{flex:1;padding:9px 12px;font-size:15px}
+.card.live{background:var(--acc);color:var(--accInk)}
+.card.live .chip{background:color-mix(in srgb,var(--accInk) 14%,transparent)}
+.card.live .play{background:var(--accInk);color:var(--acc)}
+.rlist{font-size:13px;font-weight:600;margin-top:6px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.linkbtn{border:0;background:none;padding:0;color:var(--acc);font-weight:700;font-size:13px}
+.gcal button.gdone{background:var(--acc);color:var(--accInk)}
+.gcal button:disabled{opacity:1;color:var(--mute);background:var(--card2)}
+.hero h1.ttl{font:800 clamp(40px,12vw,58px)/.95 var(--disp);color:var(--ink);letter-spacing:.01em;overflow-wrap:anywhere}
+.hero .row .big span{font-variant-numeric:tabular-nums}
+.thumb{flex:none;position:relative;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden;color:#17120f}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.thumb svg{width:58%;height:58%}
+.exhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.exname{border:0;background:none;padding:0;text-align:left;font:800 21px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.form.f3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sets{display:grid;gap:8px;margin-top:12px}
+.setrow{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;align-items:center;padding:6px;border-radius:16px;background:var(--card2)}
+.setrow .sn,.list .sn{font:800 20px/1 var(--disp);color:var(--mute);text-align:center;min-width:24px}
+.setrow label{position:relative;display:block}
+.setrow input{text-align:center;font-weight:800;font-size:20px;padding:10px 34px 10px 8px;background:var(--bg)}
+.setrow small{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--mute);pointer-events:none}
+.setrow .check{width:48px;height:48px}
+.setrow.on{background:var(--accSoft)}
+.setrow.on .check{background:var(--acc);border-color:transparent;color:var(--accInk)}
+.setrow.on .check svg{opacity:1}
+.setrow.on input{color:var(--acc)}
+.card.exdone .exname{color:var(--acc)}
+.picker #pq{margin-bottom:10px}
+.pcats{margin:0 0 8px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.pcats .chip{border:0;padding:6px 12px;font-size:14px;border-radius:99px}
+.pcats .chip.on{background:var(--acc);color:var(--accInk)}
+.plist li{padding:0;border-top:1px solid var(--line)}
+.prow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:10px 2px}
+.padd{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accSoft);color:var(--acc);font-weight:800;font-size:20px}
+.padd.on{background:var(--acc);color:var(--accInk);font-size:16px}
+.pcustom{margin-top:12px}
+.pcustom summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.exhero{background:#fff;border-radius:18px;margin:0 0 14px;display:grid;place-items:center;max-height:42vh;overflow:hidden}
+.exhero img{max-width:100%;max-height:42vh;object-fit:contain}
+.btn>svg:not([width]){width:18px;height:18px}
+#sheet2{z-index:16}
+.pcats .chip{flex:none}
+.exname{font-size:19px;overflow-wrap:break-word;hyphens:auto}
+.timer #tnext{text-align:center;max-width:90vw}
