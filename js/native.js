@@ -149,3 +149,25 @@ export function onReminderTap(fn) {
   if (!isNative) return;
   LN().addListener('localNotificationActionPerformed', a => fn(a?.notification?.extra?.tab || 'habitos'));
 }
+
+// ---------- escáner de códigos de barras (Nutrición) ----------
+// Usa la pantalla de escaneo de Google (ML Kit): no necesita permiso de cámara.
+// Devuelve el código (EAN/UPC) o null si se cancela. Lanza un error con
+// code 'installing' mientras Google descarga el módulo la primera vez.
+export const canScanNative = () => Boolean(P('BarcodeScanner'));
+export async function scanBarcode() {
+  const B = P('BarcodeScanner');
+  if (!B) return null;
+  const { available } = await B.isGoogleBarcodeScannerModuleAvailable();
+  if (!available) {
+    try { await B.installGoogleBarcodeScannerModule(); } catch {}
+    const e = new Error('installing'); e.code = 'installing'; throw e;
+  }
+  try {
+    const { barcodes } = await B.scan({ formats: ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E'] });
+    return barcodes?.[0]?.rawValue || null;
+  } catch (e) {
+    if (/cancel/i.test(e?.message || '')) return null;
+    throw e;
+  }
+}
