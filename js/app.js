@@ -30,7 +30,7 @@ const ICONS={
 };
 const ico=(k,sw=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]||ICONS.check}</svg>`;
 const FLAME='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg>';
-const COLORS=['#ff5a1f','#f2a93b','#c8f53c','#35e0c2','#ff4d6d','#9b8cff','#e8dccb'];
+const COLORS=['#ff5a1f','#f2a93b','#c8f53c','#35e0c2','#ff4d6d','#9b8cff','#d9825f','#7fae96','#f0a385','#8fb3d9'];
 
 // ---------- estado y persistencia ----------
 const DEF={
@@ -116,9 +116,9 @@ function drawChart(){
  if(g)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="6 5"/>`;
  const line=pts.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+','+y(p.v).toFixed(1)).join('');
  s+=`<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".32"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>`;
- if(pts.length>1)s+=`<path d="${line}L${x(pts.at(-1).d)},${H-m.b}L${x(pts[0].d)},${H-m.b}Z" fill="url(#wg)"/><path d="${line}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-opacity=".55" stroke-linejoin="round"/>`;
+ if(pts.length>1)s+=`<path class="fadein" d="${line}L${x(pts.at(-1).d)},${H-m.b}L${x(pts[0].d)},${H-m.b}Z" fill="url(#wg)"/><path class="draw" pathLength="1" d="${line}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-opacity=".55" stroke-linejoin="round"/>`;
  const ma=pts.map(p=>({d:p.d,v:avgBetween(all,addDays(p.d,-6),p.d)}));
- if(ma.length>1)s+=`<path d="${ma.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+','+y(p.v).toFixed(1)).join('')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+ if(ma.length>1)s+=`<path d="${ma.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+','+y(p.v).toFixed(1)).join('')}" fill="none" class="draw" pathLength="1" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
  const r=pts.length>60?2:3.5;s+=pts.map(p=>`<circle cx="${x(p.d)}" cy="${y(p.v)}" r="${r}" fill="var(--acc)"/>`).join('');
  const L=pts.at(-1);s+=`<circle cx="${x(L.d)}" cy="${y(L.v)}" r="7" fill="var(--acc)" stroke="var(--bg)" stroke-width="3"/><text x="${Math.min(x(L.d),W-m.r)}" y="${y(L.v)-14}" text-anchor="end" style="fill:var(--ink);font-weight:800;font-size:14px;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${fmt(L.v)}</text>`;
  el.innerHTML=`<svg>${s}</svg>`;
@@ -131,8 +131,9 @@ const PHRASES=['La constancia gana a la intensidad.','No rompas la cadena.','Peq
 function hStreak(h){let t=today(),n=0;if(!h.done[t])t=addDays(t,-1);for(let d=t;h.done[d];d=addDays(d,-1))n++;return n}
 function hBest(h){const ds=Object.keys(h.done).filter(d=>h.done[d]).sort();let best=0,cur=0,prev=null;for(const d of ds){cur=prev&&diffDays(prev,d)===1?cur+1:1;best=Math.max(best,cur);prev=d}return best}
 function hRate(h,days=30){const t=today();const start=h.created>addDays(t,-days+1)?h.created:addDays(t,-days+1);const n=diffDays(start,t)+1;let c=0;for(let i=0;i<n;i++)if(h.done[addDays(start,i)])c++;return n?c/n:0}
-function ringSvg(p,col){const R=36,C=2*Math.PI*R;return `<svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--card)" stroke-width="9"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" style="fill:var(--ink);font-size:17px;font-weight:800">${Math.round(p*100)}%</text></svg>`}
+function ringSvg(p,col){const R=36,C=2*Math.PI*R;return `<svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--card)" stroke-width="9"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" class="ringfill" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" style="fill:var(--ink);font-size:17px;font-weight:800">${Math.round(p*100)}%</text></svg>`}
 function viewHabitos(){
+ if(!viewHabitos.c){viewHabitos.c=1;const a=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();if(/^#[0-9a-f]{6}$/i.test(a)){if(!COLORS.includes(a))COLORS.unshift(a);newColor=a}}
  const H=S.habits.habits,t=today();
  const doneToday=H.filter(h=>h.done[t]).length;
  const p=H.length?doneToday/H.length:0;
@@ -146,7 +147,7 @@ function viewHabitos(){
   ${H.map(h=>{const on=!!h.done[t],st=hStreak(h);return `<div class="card"><div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
    <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st} ${st===1?'día':'días'}</span><span>${Math.round(hRate(h)*100)}% este mes</span></div></div>
    <button class="check ${on?'on':''}" style="${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy">${ico('check',3)}</button></div>
-   <div class="week">${Array.from({length:14},(_,i)=>{const d=addDays(t,i-13);return `<i title="${d}" style="${h.done[d]?'background:'+h.color:d<h.created?'opacity:.35':''}"></i>`}).join('')}</div></div>`}).join('')}`
+   <div class="week">${Array.from({length:14},(_,i)=>{const d=addDays(t,i-13);return `<i title="${d}" class="${h.done[d]&&d===t?'on':''}" style="${h.done[d]?'background:'+h.color:d<h.created?'opacity:.35':''}"></i>`}).join('')}</div></div>`}).join('')}`
   :`<div class="card empty"><svg viewBox="0 0 120 80"><g fill="var(--acc2)">${Array.from({length:21},(_,i)=>`<rect x="${6+(i%7)*16}" y="${8+Math.floor(i/7)*24}" width="12" height="18" rx="4" opacity="${[1,1,1,.2,1,1,1,1,.2,1,1,1,1,1,1,1,1,1,1,.2,.2][i]}"/>`).join('')}</g></svg><b style="color:var(--ink)">Crea tu primer hábito</b><br>Márcalo cada día y mira cómo crece tu racha.</div>`}
   <div class="card"><h2>Nuevo hábito</h2><form id="hform"><input id="hname" maxlength="40" placeholder="p. ej. Beber 2 L de agua, Leer 20 min…" required>
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Icono</p><div class="swatches" id="hicons">${Object.keys(ICONS).filter(k=>k!=='check').map(k=>`<button type="button" data-ic="${k}" class="${newIcon===k?'on':''}" style="background:${newColor}">${ico(k)}</button>`).join('')}</div>
@@ -264,7 +265,7 @@ function drawTimer(){
  }
  const set=(id,v,prop='textContent')=>{const n=document.getElementById(id);if(n&&n[prop]!==v)n[prop]=v};
  el.style.setProperty('--ph',c.c);el.style.setProperty('--phInk',c.k==='work'||c.k==='rest'?'var(--accInk)':'var(--ink)');
- set('tph',c.n);set('tnum',String(Math.max(0,Math.ceil(T.left))));
+ set('tph',c.n);{const n=document.getElementById('tnum'),v=String(Math.max(0,Math.ceil(T.left)));if(n.textContent!==v){n.textContent=v;n.classList.remove('tick');void n.offsetWidth;n.classList.add('tick')}}
  document.getElementById('tarc').setAttribute('stroke-dasharray',(C*frac).toFixed(2)+' '+C);
  set('tinfo',`<span>Ronda ${c.r||'–'}/${T.p.rounds}</span><span>Serie ${c.set||1}/${T.p.sets}</span><span>${mmss(Math.max(0,tot-elapsed))}</span>`,'innerHTML');
  set('tnext',nx?'Siguiente: '+nx.n.replace('¡','').replace('!','')+' · '+nx.s+'s':'Último intervalo');
@@ -284,8 +285,8 @@ function viewLogin(){
   <p class="mute" style="font-size:13px;margin:12px 0 0">Sin contraseñas: recibirás un enlace por email.</p>`}
   <p style="margin:14px 0 0"><button class="btn plain sm" id="localbtn">Usar sin cuenta en este dispositivo</button></p></div></div></div>`;
 }
-const PALETTES=[['grizzly','Grizzly',['#17120f','#ff5a1f','#f2a93b']],['bosque','Bosque y lima',['#0f241d','#c8f53c','#ff7a45']],['atleta','Rojo atleta',['#ffffff','#0d0d0d','#ff2d2d']],['glaciar','Glaciar',['#10161d','#35e0c2','#ff7a59']],['niebla','Niebla (gris claro)',['#e9e8e5','#17120f','#ff5a1f']]];
-function setPalette(k){document.documentElement.dataset.palette=k;try{localStorage.setItem('salud.palette',k)}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('[data-pal]').forEach(b=>b.classList.toggle('on',b.dataset.pal===k));render()}
+const PALETTES=[['grizzly','Grizzly',['#17120f','#ff5a1f','#f2a93b']],['bosque','Bosque y lima',['#0f241d','#c8f53c','#ff7a45']],['atleta','Rojo atleta',['#ffffff','#0d0d0d','#ff2d2d']],['glaciar','Glaciar',['#10161d','#35e0c2','#ff7a59']],['niebla','Niebla (gris claro)',['#e9e8e5','#17120f','#ff5a1f']],['arena','Arena (suave claro)',['#f5f2ed','#d9825f','#7fae96']],['crepusculo','Crepúsculo (suave oscuro)',['#2b2f37','#f0a385','#93c4ad']]];
+function setPalette(k){animNext=true;document.documentElement.dataset.palette=k;try{localStorage.setItem('salud.palette',k)}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('[data-pal]').forEach(b=>b.classList.toggle('on',b.dataset.pal===k));render()}
 function openSheet(){
  const u=store.getUser();
  const el=document.createElement('div');el.className='sheet';el.id='sheet';
@@ -302,7 +303,15 @@ function openSheet(){
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 
 // ---------- render y eventos ----------
-let tab='peso';
+let tab='peso',animNext=true;
+function countUp(){
+ const el=document.querySelector('.hero .big');if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const tn=el.firstChild;if(!tn||tn.nodeType!==3)return;
+ const txt=tn.textContent.trim(),target=parseFloat(txt.replace(',','.'));if(isNaN(target))return;
+ const dec=(txt.split(',')[1]||'').length,t0=performance.now(),D=700;
+ const step=now=>{const k=Math.min(1,(now-t0)/D),e=1-(1-k)**3;tn.textContent=(target*e).toLocaleString('es-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec});if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step);
+}
 function render(){
  if(T)return;
  const h=location.hash.slice(1);tab=['peso','habitos','training'].includes(h)?h:'peso';
@@ -313,10 +322,11 @@ function render(){
  $('nav.tabs').hidden=gate;
  if(gate){app.innerHTML=viewLogin();return}
  app.innerHTML=tab==='peso'?viewPeso():tab==='habitos'?viewHabitos():viewTraining();
+ if(animNext){animNext=false;app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');app.querySelectorAll('.card').forEach((c,i)=>c.style.animationDelay=Math.min(i,6)*60+'ms');countUp();clearTimeout(render.t);render.t=setTimeout(()=>app.classList.remove('enter'),1400)}
  const f=$('#wfig');chartRO.disconnect();if(f){chartRO.observe(f);drawChart()}
  window.scrollTo(0,y);
 }
-window.addEventListener('hashchange',()=>{openHabit=null;calMonth=null;editing=null;delArm=null;render();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{animNext=true;openHabit=null;calMonth=null;editing=null;delArm=null;render();window.scrollTo(0,0)});
 
 document.addEventListener('submit',e=>{
  e.preventDefault();const id=e.target.id;
@@ -349,8 +359,8 @@ document.addEventListener('click',async e=>{
  else if(b.id==='wclear'){if(delArm!=='w'){delArm='w';b.textContent='Toca otra vez para confirmar';return}S.weight.entries={};delArm=null;save('weight');render()}
  else if(b.id==='demoW'){let v=84.6;for(let i=59;i>=0;i--){v+=(Math.random()-.58)*.45;if(Math.random()<.85)S.weight.entries[addDays(today(),-i)]=Math.round(v*10)/10}S.weight.goal=S.weight.goal||79;save('weight');render();toast('Datos de ejemplo cargados (puedes borrarlos en Ajustes)')}
  else if(d.tog){const h=S.habits.habits.find(x=>x.id===d.tog),t=today();if(h.done[t])delete h.done[t];else{h.done[t]=true;const s=hStreak(h);beep(990,.12,.15);toast([3,7,14,21,30,60,100].includes(s)?`¡${s} días seguidos! Nuevo hito.`:`¡Hecho! Racha de ${s} ${s===1?'día':'días'}.`)}save('habits');render()}
- else if(d.open){openHabit=d.open;calMonth=null;delArm=null;render();window.scrollTo(0,0)}
- else if(b.id==='back'){openHabit=null;render();window.scrollTo(0,0)}
+ else if(d.open){animNext=true;openHabit=d.open;calMonth=null;delArm=null;render();window.scrollTo(0,0)}
+ else if(b.id==='back'){animNext=true;openHabit=null;render();window.scrollTo(0,0)}
  else if(d.day){const h=S.habits.habits.find(x=>x.id===openHabit);if(h.done[d.day])delete h.done[d.day];else{h.done[d.day]=true;if(d.day<h.created)h.created=d.day}save('habits');render()}
  else if(b.id==='mprev'||b.id==='mnext'){const[y,m]=calMonth.split('-').map(Number);const nd=new Date(y,m-1+(b.id==='mprev'?-1:1),1);calMonth=nd.getFullYear()+'-'+pad(nd.getMonth()+1);render()}
  else if(b.id==='erename'){const h=S.habits.habits.find(x=>x.id===openHabit);h.name=$('#ename').value.trim()||h.name;save('habits');render();toast('Nombre actualizado')}
