@@ -1,9 +1,11 @@
-/* Paletas: cambia data-palette en <html> (grizzly | bosque | atleta | glaciar) */
+/* Paletas: cambia data-palette en <html> (grizzly | bosque | atleta | glaciar | niebla | arena | crepusculo) */
 :root,:root[data-palette=grizzly]{color-scheme:dark;--bg:#17120f;--card:#241d18;--card2:#2e251f;--line:#3a3029;--ink:#f3ece3;--mute:#a3968a;--acc:#ff5a1f;--acc2:#f2a93b;--accInk:#17120f;--good:#ff5a1f;--bad:#e5484d;--rest:#f2a93b;--prep:#8a7a6c}
 :root[data-palette=bosque]{color-scheme:dark;--bg:#0f241d;--card:#173329;--card2:#1d3d31;--line:#24463a;--ink:#eef3ea;--mute:#9db3a7;--acc:#c8f53c;--acc2:#ff7a45;--accInk:#0f241d;--good:#c8f53c;--bad:#ff7a45;--rest:#ff7a45;--prep:#5f8574}
 :root[data-palette=atleta]{color-scheme:light;--bg:#ffffff;--card:#f2f2f0;--card2:#e9e9e6;--line:#dddddb;--ink:#0d0d0d;--mute:#6b6b6b;--acc:#ff2d2d;--acc2:#0d0d0d;--accInk:#ffffff;--good:#ff2d2d;--bad:#ff2d2d;--rest:#0d0d0d;--prep:#6b6b6b}
 :root[data-palette=glaciar]{color-scheme:dark;--bg:#10161d;--card:#18212b;--card2:#1f2a36;--line:#26323e;--ink:#e8eef3;--mute:#93a3b2;--acc:#35e0c2;--acc2:#ff7a59;--accInk:#10161d;--good:#35e0c2;--bad:#ff7a59;--rest:#ff7a59;--prep:#5d7184}
 :root[data-palette=niebla]{color-scheme:light;--bg:#e9e8e5;--card:#ffffff;--card2:#f3f2ef;--line:#d6d4cf;--ink:#17120f;--mute:#6f6861;--acc:#ff5a1f;--acc2:#c98a1c;--accInk:#ffffff;--good:#ff5a1f;--bad:#d93a3f;--rest:#17120f;--prep:#8a8079}
+:root[data-palette=arena]{color-scheme:light;--bg:#f5f2ed;--card:#fffdfa;--card2:#f0ebe4;--line:#e3dcd2;--ink:#3a332d;--mute:#8c8278;--acc:#d9825f;--acc2:#7fae96;--accInk:#ffffff;--good:#6fa58a;--bad:#d26b5f;--rest:#7fae96;--prep:#a99e92}
+:root[data-palette=crepusculo]{color-scheme:dark;--bg:#2b2f37;--card:#353a44;--card2:#3e4450;--line:#4a505d;--ink:#ece8e2;--mute:#a7acb6;--acc:#f0a385;--acc2:#93c4ad;--accInk:#2b2f37;--good:#93c4ad;--bad:#ee8e86;--rest:#93c4ad;--prep:#6f7684}
 :root{--accSoft:color-mix(in srgb,var(--acc) 16%,transparent);--disp:'Barlow Condensed',Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -130,3 +132,32 @@ nav.tabs a.on{color:var(--acc)}
 .palettes button{border:2px solid var(--line);background:var(--card2);border-radius:12px;padding:8px;text-align:left;font-weight:700;font-size:13px}
 .palettes button.on{border-color:var(--acc)}
 .palettes i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:3px;vertical-align:-2px}
+/* ---------- animaciones ---------- */
+body{transition:background-color .4s ease,color .4s ease}
+.card,.stat,.btn,.seg button,.check,.cal button,.week i,nav.tabs a,input{transition:background-color .35s ease,color .35s ease,border-color .35s ease,transform .15s ease,box-shadow .2s ease}
+.enter .hero .row,.enter .card{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.enter .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s .15s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.enter .fadein{animation:fadein .8s .5s both}
+@keyframes fadein{from{opacity:0}}
+.enter .ringfill{animation:ring 1s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ring{from{stroke-dasharray:0 999}}
+.prog i{animation:grow 1s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{width:0}}
+.week i.on{animation:cell .4s ease both}
+@keyframes cell{from{transform:scale(.4);opacity:.3}}
+nav.tabs a.on svg{animation:hop .4s ease}
+@keyframes hop{40%{transform:translateY(-4px) scale(1.08)}}
+.card:active{transform:scale(.995)}
+.toast{transform:translate(-50%,12px)}
+.toast.show{transform:translate(-50%,0);transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1)}
+.sheet{animation:fadein .2s both}
+.sheet>div{animation:sheet .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sheet{from{transform:translateY(100%)}}
+.timer{animation:fadein .25s both}
+.timer .tnum.tick{animation:tick .35s ease}
+@keyframes tick{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+.timer .ph{transition:transform .3s}
+.timer.flash .ph{animation:rise .4s both}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
