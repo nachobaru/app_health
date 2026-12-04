@@ -58,7 +58,7 @@ svg text{font:600 12px Inter,sans-serif;fill:var(--mute)}
 .empty{text-align:center;padding:26px 10px;color:var(--mute)}
 .empty svg{width:120px;height:80px;display:block;margin:0 auto 10px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(var(--ntabs,5),minmax(0,1fr))}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;font:800 13px/1 var(--disp);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);text-decoration:none}
 nav.tabs a svg{width:26px;height:26px}
 nav.tabs a.on{color:var(--acc)}
@@ -300,3 +300,30 @@ input:disabled{opacity:.7}
 .mac .hstack b.grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mac .hstack>span{white-space:nowrap}
 @media(max-width:400px){.nsum{grid-template-columns:104px minmax(0,1fr);gap:14px}.kring{width:104px;height:104px}.mac .hstack{font-size:13px}.form.f4 input{padding:10px 5px;font-size:15px}}
+nav.tabs a[hidden]{display:none}
+.duo.solo{grid-template-columns:1fr}
+/* ---------- ajustes: menú inferior ---------- */
+.tabtoggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.tabtoggles button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:2px solid var(--line);background:var(--card2);border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px}
+.tabtoggles i{flex:none;width:36px;height:22px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+.tabtoggles i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.tabtoggles button.on{border-color:var(--acc)}
+.tabtoggles button.on i{background:var(--acc)}
+.tabtoggles button.on i::after{transform:translateX(14px);background:var(--accInk)}
+/* ---------- nutrición: historial ---------- */
+.nweek{width:100%;height:auto;display:block;margin-top:4px;overflow:visible}
+.enter .nbar{transform-box:fill-box;transform-origin:bottom;animation:barup .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes barup{from{transform:scaleY(0)}}
+.nleg{font-size:12px;font-weight:600;gap:12px;margin-top:8px}
+.nleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.nbal{margin-top:14px;background:var(--card2);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
+.nbal b{font:800 30px/1.05 var(--disp)}
+.nbal.down b{color:var(--good)}.nbal.up b{color:var(--bad)}
+.nbal span{font-size:13px;color:var(--mute);font-weight:600}
+.ncal button{aspect-ratio:auto;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;border-radius:11px}
+.ncal button b{font-size:14px;line-height:1}
+.ncal button small{font-size:10px;font-weight:700;line-height:1;min-height:10px;color:var(--mute)}
+.ncal button.ok{background:var(--accSoft)}.ncal button.ok small,.ncal button.ok b{color:var(--acc)}
+.ncal button.under{background:color-mix(in srgb,var(--acc2) 18%,var(--card2))}.ncal button.under small{color:var(--acc2)}
+.ncal button.over{background:color-mix(in srgb,var(--bad) 18%,var(--card2))}.ncal button.over small,.ncal button.over b{color:var(--bad)}
+.nleg i.dash{width:14px;height:0;border-top:2px dashed var(--ink);opacity:.6;border-radius:0;vertical-align:3px}
