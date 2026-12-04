@@ -31,6 +31,7 @@ La misma app empaquetada con [Capacitor](https://capacitorjs.com) como app Andro
 - **Login**: Google y el enlace por email se abren en el navegador y vuelven a la app por `com.nachobaru.grizz://auth`. Esa dirección tiene que estar en Supabase → Authentication → URL Configuration → *Redirect URLs*.
 - **Recordatorio**: Hábitos → Recordatorio diario → *Activar recordatorio*. Programa un aviso por día durante 30 días; se recalcula cada vez que abres la app o marcas un hábito, y el de hoy no salta si ya lo has marcado todo.
 - **Widgets**: mantén pulsada la pantalla de inicio → Widgets → Grizz. *Grizz · Hoy* muestra tu último peso y los hábitos que llevas hoy; *Grizz · TABATA* muestra hasta 4 rutinas y al tocar una arranca el temporizador. Se actualizan cada vez que usas la app.
+- **Versión**: automática. Cada compilación en GitHub Actions es la versión `1.0.<n>` (n sube solo). Se ve en la página de descarga y en la app, en Cuenta.
 - **Compilar en local** (necesita Android Studio / Android SDK y Java 21): `npm install` y `npm run apk`. El APK queda en `android/app/build/outputs/apk/debug/`.
 
 La web publicada no cambia: `scripts/build-www.mjs` solo copia los archivos a `www/` para meterlos en la app. El APK se firma con `android/app/grizz-debug.keystore`, una llave de pruebas pública pensada para uso personal; para publicar en Google Play habría que crear una llave privada.

@@ -7,7 +7,9 @@ android {
         applicationId "com.nachobaru.grizz"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // En GitHub Actions cada compilación sube el número de versión para poder actualizar encima.
+        // Versión automática: en GitHub Actions cada compilación sube el número
+        // (versionName 1.0.<n>, versionCode <n>) para poder instalar encima.
+        // La release "android" se titula con la misma versión ("Grizz 1.0.<n>").
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
         versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
