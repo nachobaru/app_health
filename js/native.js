@@ -1,0 +1,118 @@
+// Funciones de la app Android (Capacitor). En la web no hacen nada.
+// Los plugins nativos se exponen en window.Capacitor.Plugins cuando la app
+// corre dentro de Android; así no hace falta bundler.
+const Cap = window.Capacitor;
+export const isNative = Boolean(Cap?.isNativePlatform?.());
+const P = name => (isNative ? Cap.Plugins?.[name] : null);
+
+// Vuelta del login (Google y enlace por email). Debe estar en Supabase →
+// Authentication → URL Configuration → Redirect URLs.
+export const AUTH_REDIRECT = 'com.nachobaru.grizz://auth';
+
+// ---------- login: abrir el navegador del sistema y recoger la vuelta ----------
+export async function openAuthUrl(url) {
+  await P('Browser').open({ url, presentationStyle: 'popover' });
+}
+
+// Llama a fn(url) cada vez que Android abre la app con com.nachobaru.grizz://auth…
+export async function onAuthReturn(fn) {
+  if (!isNative) return;
+  const handle = url => {
+    if (!url || !url.startsWith(AUTH_REDIRECT)) return;
+    try { P('Browser').close(); } catch {}
+    fn(url);
+  };
+  P('App').addListener('appUrlOpen', e => handle(e.url));
+  try { const r = await P('App').getLaunchUrl(); handle(r?.url); } catch {}
+}
+
+// ---------- recordatorio diario de hábitos (notificaciones locales) ----------
+const LN = () => P('LocalNotifications');
+const CHANNEL = 'habitos';
+const BASE_ID = 1000;   // ids 1000–1029: un aviso por día durante 30 días
+const DAYS = 30;
+const OFF = 'salud.reminderOff';
+
+export const remindersOff = () => { try { return localStorage.getItem(OFF) === '1'; } catch { return false; } };
+const setOff = v => { try { v ? localStorage.setItem(OFF, '1') : localStorage.removeItem(OFF); } catch {} };
+
+let channelReady = false;
+async function ensureChannel() {
+  if (channelReady) return;
+  await LN().createChannel({ id: CHANNEL, name: 'Recordatorio de hábitos', description: 'Aviso diario para marcar tus hábitos', importance: 4, visibility: 1, vibration: true });
+  channelReady = true;
+}
+
+// Estado para la pantalla: 'on' | 'off' | 'denied' | 'ask', y si el aviso es a la hora exacta.
+export async function reminderStatus() {
+  if (!isNative) return null;
+  const p = await LN().checkPermissions();
+  let exact = true;
+  try { exact = (await LN().checkExactNotificationSetting()).exact_alarm === 'granted'; } catch {}
+  const state = p.display === 'granted' ? (remindersOff() ? 'off' : 'on') : p.display === 'denied' ? 'denied' : 'ask';
+  return { state, exact };
+}
+
+export async function enableReminders() {
+  let p = await LN().checkPermissions();
+  if (p.display !== 'granted') p = await LN().requestPermissions();
+  if (p.display !== 'granted') return false;
+  setOff(false);
+  return true;
+}
+
+export async function disableReminders() {
+  setOff(true);
+  await cancelReminders();
+}
+
+export async function openExactAlarmSettings() {
+  try { await LN().changeExactNotificationSetting(); } catch {}
+}
+
+async function cancelReminders() {
+  const { notifications } = await LN().getPending();
+  const mine = notifications.filter(n => n.id >= BASE_ID && n.id < BASE_ID + DAYS);
+  if (mine.length) await LN().cancel({ notifications: mine.map(n => ({ id: n.id })) });
+}
+
+// Programa un aviso por día a la hora elegida para los próximos 30 días.
+// El de hoy dice cuántos hábitos quedan y no se programa si ya están todos.
+// Se vuelve a calcular cada vez que se abre la app o cambian los hábitos.
+let busy = Promise.resolve();
+export function scheduleReminders(habits, time, todayKey) {
+  if (!isNative) return Promise.resolve();
+  busy = busy.then(() => doSchedule(habits, time, todayKey)).catch(() => {});
+  return busy;
+}
+
+async function doSchedule(habits, time, todayKey) {
+  const perm = await LN().checkPermissions();
+  await cancelReminders();
+  if (perm.display !== 'granted' || remindersOff() || !habits.length) return;
+  await ensureChannel();
+  const [hh, mm] = (time || '21:00').split(':').map(Number);
+  const now = new Date();
+  const total = habits.length;
+  const pendingToday = habits.filter(h => !h.done?.[todayKey]).length;
+  const list = [];
+  for (let i = 0; i < DAYS; i++) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0, 0);
+    if (at <= now) continue;
+    let body;
+    if (i === 0) {
+      if (!pendingToday) continue;
+      body = pendingToday === 1 ? 'Te queda 1 hábito por marcar hoy. ¡No rompas la racha!' : `Te quedan ${pendingToday} hábitos por marcar hoy. ¡No rompas la racha!`;
+    } else {
+      body = total === 1 ? 'Marca tu hábito de hoy y sigue sumando racha.' : `Tienes ${total} hábitos para hoy. Márcalos y sigue sumando racha.`;
+    }
+    list.push({ id: BASE_ID + i, title: 'Grizz · Hábitos', body, channelId: CHANNEL, schedule: { at, allowWhileIdle: true }, extra: { tab: 'habitos' } });
+  }
+  if (list.length) await LN().schedule({ notifications: list });
+}
+
+// Al tocar el aviso, abrir la pestaña de hábitos.
+export function onReminderTap(fn) {
+  if (!isNative) return;
+  LN().addListener('localNotificationActionPerformed', a => fn(a?.notification?.extra?.tab || 'habitos'));
+}

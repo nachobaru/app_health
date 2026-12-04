@@ -5,6 +5,7 @@
 // Siempre se guarda una copia en localStorage (funciona sin conexión) y,
 // si hay sesión de Supabase, se sincroniza con la tabla public.user_data.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { isNative, AUTH_REDIRECT, openAuthUrl, onAuthReturn } from './native.js';
 
 const LS = 'salud.';
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(LS + k)); } catch { return null; } };
@@ -63,7 +64,13 @@ export async function pull(state, defs) {
 export async function init() {
   if (!configured) return null;
   const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
-  sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+  // En Android el login vuelve por com.nachobaru.grizz://auth?code=… (flujo PKCE).
+  sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: isNative
+      ? { persistSession: true, detectSessionInUrl: false, flowType: 'pkce' }
+      : { persistSession: true, detectSessionInUrl: true },
+  });
+  onAuthReturn(handleAuthReturn);
   const { data } = await sb.auth.getSession();
   user = data.session?.user ?? null;
   sb.auth.onAuthStateChange((_e, session) => {
@@ -75,15 +82,34 @@ export async function init() {
   return user;
 }
 
+const webRedirect = () => location.origin + location.pathname;
+
+async function handleAuthReturn(url) {
+  const u = new URL(url.replace('#', '?'));
+  const code = u.searchParams.get('code');
+  const err = u.searchParams.get('error_description');
+  if (err) { setStatus('No se pudo entrar: ' + err); return; }
+  if (!code) return;
+  const { error } = await sb.auth.exchangeCodeForSession(code);
+  if (error) setStatus('No se pudo entrar: ' + error.message);
+}
+
 export async function signIn(email) {
-  const redirect = location.origin + location.pathname;
+  const redirect = isNative ? AUTH_REDIRECT : webRedirect();
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
   if (error) throw error;
 }
 
 export async function signInWithGoogle() {
-  const redirect = location.origin + location.pathname;
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect } });
+  if (isNative) {
+    // Google no deja iniciar sesión dentro de un WebView: se abre en el navegador
+    // del sistema y vuelve a la app por el enlace com.nachobaru.grizz://auth.
+    const { data, error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: AUTH_REDIRECT, skipBrowserRedirect: true } });
+    if (error) throw error;
+    await openAuthUrl(data.url);
+    return;
+  }
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: webRedirect() } });
   if (error) throw error;
 }
 

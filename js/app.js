@@ -1,4 +1,5 @@
 import * as store from './store.js';
+import * as native from './native.js';
 
 // ---------- utilidades ----------
 const $=s=>document.querySelector(s);
@@ -41,7 +42,7 @@ const DEF={
 };
 const S={};
 for(const k in DEF)S[k]=store.load(k,DEF[k]);
-const save=k=>store.save(k,S[k]);
+const save=k=>{store.save(k,S[k]);if(k==='habits')scheduleNotif()};
 const syncLine=()=>store.getStatus();
 function renderSync(){document.querySelectorAll('.sync').forEach(el=>el.textContent=syncLine())}
 let localMode=(()=>{try{return localStorage.getItem('salud.localMode')==='1'}catch(e){return false}})();
@@ -152,9 +153,9 @@ function viewHabitos(){
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Icono</p><div class="swatches" id="hicons">${Object.keys(ICONS).filter(k=>k!=='check').map(k=>`<button type="button" data-ic="${k}" class="${newIcon===k?'on':''}" style="background:${newColor}">${ico(k)}</button>`).join('')}</div>
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Color</p><div class="swatches" id="hcols">${COLORS.map(c=>`<button type="button" data-col="${c}" class="${newColor===c?'on':''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
    <p style="margin:14px 0 0"><button class="btn" type="submit">Añadir hábito</button></p></form></div>
-  <div class="card"><h2>Recordatorio diario</h2><p class="mute" style="margin:-4px 0 12px;font-size:14px">Añade un aviso diario a tu calendario del móvil para acordarte de marcar tus hábitos.</p>
+  ${native.isNative?viewReminderNative():`<div class="card"><h2>Recordatorio diario</h2><p class="mute" style="margin:-4px 0 12px;font-size:14px">Añade un aviso diario a tu calendario del móvil para acordarte de marcar tus hábitos.</p>
    <div class="hstack"><input id="htime" type="time" value="${esc(S.habits.reminder)}" style="width:130px"><button class="btn ghost" id="ics">Añadir al calendario</button><button class="btn plain sm" id="notif">Avisos en este navegador</button></div>
-   <p class="mute" id="remnote" style="font-size:13px;margin:10px 0 0">El archivo .ics crea un evento que se repite cada día a esa hora con alarma. Ábrelo en tu móvil para importarlo.</p></div>
+   <p class="mute" id="remnote" style="font-size:13px;margin:10px 0 0">El archivo .ics crea un evento que se repite cada día a esa hora con alarma. Ábrelo en tu móvil para importarlo.</p></div>`}
  </main>`;
 }
 function viewHabit(h){
@@ -187,8 +188,20 @@ function buildICS(time){
  const [hh,mm]=time.split(':');const d=today().replace(/-/g,'');
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Grizz//ES','BEGIN:VEVENT','UID:habitos-'+uid()+'@grizz','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+d+'T'+hh+mm+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Marcar mis hábitos','DESCRIPTION:Abre Grizz Health y marca los hábitos de hoy. ¡No rompas la racha!','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Marcar mis hábitos','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
 }
+// Recordatorio en la app Android: notificación del sistema aunque la app esté cerrada.
+let remSt=null;
+function refreshRemSt(){if(!native.isNative)return;native.reminderStatus().then(r=>{const ch=JSON.stringify(r)!==JSON.stringify(remSt);remSt=r;if(ch&&tab==='habitos'&&!openHabit)render()}).catch(()=>{})}
+function viewReminderNative(){
+ const st=remSt?.state,on=st==='on';
+ const note=!remSt?'':on?`Te avisaré cada día a las ${esc(S.habits.reminder)} si te quedan hábitos por marcar.`:st==='denied'?'Las notificaciones están bloqueadas. Actívalas en Ajustes de Android → Apps → Grizz → Notificaciones.':st==='off'?'Recordatorio desactivado.':'Activa el aviso y te recordaré marcar tus hábitos aunque la app esté cerrada.';
+ return `<div class="card"><h2>Recordatorio diario</h2><p class="mute" style="margin:-4px 0 12px;font-size:14px">Una notificación a la hora que elijas para que no se te escape ningún día.</p>
+   <div class="hstack"><input id="htime" type="time" value="${esc(S.habits.reminder)}" style="width:130px">${on?'<button class="btn plain sm" id="remoff">Desactivar</button>':`<button class="btn" id="remon">${st==='denied'?'Reintentar':'Activar recordatorio'}</button>`}</div>
+   <p class="mute" style="font-size:13px;margin:10px 0 0">${note}</p>
+   ${on&&remSt&&!remSt.exact?'<p class="mute" style="font-size:13px;margin:8px 0 0">Android puede retrasar el aviso unos minutos. <button class="btn plain sm" id="remexact">Permitir hora exacta</button></p>':''}</div>`;
+}
 let notifTimer=null;
 function scheduleNotif(){
+ if(native.isNative){native.scheduleReminders(S.habits.habits,S.habits.reminder,today());return}
  clearTimeout(notifTimer);
  try{if(!('Notification' in window)||Notification.permission!=='granted')return}catch(e){return}
  const [hh,mm]=S.habits.reminder.split(':').map(Number);const now=new Date(),at=new Date();at.setHours(hh,mm,0,0);if(at<=now)at.setDate(at.getDate()+1);
@@ -282,6 +295,7 @@ function openSheet(){
   <div class="hstack" style="margin-top:16px">
    ${u?'<button class="btn plain" id="logout">Cerrar sesión</button>':store.configured?'<button class="btn" id="tologin">Entrar para sincronizar</button>':''}
    <button class="btn ghost" id="export">Exportar mis datos (JSON)</button></div>
+  ${native.isNative?'':'<p style="margin:14px 0 0"><a class="btn plain sm" href="descargar/" style="text-decoration:none;display:inline-flex;align-items:center">Descargar la app para Android</a></p>'}
   <h2 style="margin:20px 0 0;font-size:18px">Tema</h2><div class="palettes">${PALETTES.map(([k,n,cs])=>`<button data-pal="${k}" class="${document.documentElement.dataset.palette===k?'on':''}">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}<br>${n}</button>`).join('')}</div>
   ${!store.configured?'<p class="mute" style="font-size:13px;margin:14px 0 0">La sincronización se activa al configurar Supabase en js/config.js.</p>':''}</div>`;
  document.body.appendChild(el);
@@ -356,6 +370,9 @@ document.addEventListener('click',async e=>{
  else if(b.id==='ics'){const t=$('#htime').value||S.habits.reminder;S.habits.reminder=t;save('habits');const note=$('#remnote');
   try{const url=URL.createObjectURL(new Blob([buildICS(t)],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download='recordatorio-habitos.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);note.textContent='Listo. Abre el archivo descargado para añadir el aviso diario de las '+t+' a tu calendario.'}
   catch(err){note.textContent='No se pudo crear el archivo de calendario en este navegador.'}}
+ else if(b.id==='remon'){if(await native.enableReminders()){scheduleNotif();toast('Recordatorio activado a las '+S.habits.reminder)}else toast('Sin permiso para notificaciones');refreshRemSt()}
+ else if(b.id==='remoff'){await native.disableReminders();refreshRemSt();toast('Recordatorio desactivado')}
+ else if(b.id==='remexact'){await native.openExactAlarmSettings()}
  else if(b.id==='notif'){const note=$('#remnote');try{if(!('Notification' in window))throw 0;const r=await Notification.requestPermission();if(r!=='granted')throw 0;scheduleNotif();note.textContent='Avisos activados: te avisaré a las '+S.habits.reminder+' mientras tengas la app abierta en este navegador.'}catch(err){note.textContent='Este navegador no permite avisos desde aquí. Usa "Añadir al calendario": funciona aunque la app esté cerrada.'}}
  else if(d.play){startTimer(S.training.presets.find(x=>x.id===d.play))}
  else if(d.edit){editing=d.edit;delArm=null;render();document.getElementById('pform')?.scrollIntoView({behavior:'smooth',block:'center'})}
@@ -365,9 +382,10 @@ document.addEventListener('click',async e=>{
  else if(b.id==='tskip'){T.left=0.001}
  else if(b.id==='tstop'){stopTimer();render()}
 });
-store.onChange(()=>{renderSync();const u=store.getUser()?.id??null;if(u!==lastUser){lastUser=u;if(u){localMode=false;store.pull(S,DEF).then(()=>render())}else render()}});
+store.onChange(()=>{renderSync();const u=store.getUser()?.id??null;if(u!==lastUser){lastUser=u;if(u){localMode=false;store.pull(S,DEF).then(()=>{render();scheduleNotif()})}else render()}});
 let lastUser=null;
 render();scheduleNotif();
-store.init().then(u=>{lastUser=u?.id??null;if(u)store.pull(S,DEF).then(()=>render());else render()}).catch(()=>{});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&store.getUser()&&!T)store.pull(S,DEF).then(()=>render())});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+store.init().then(u=>{lastUser=u?.id??null;if(u)store.pull(S,DEF).then(()=>{render();scheduleNotif()});else render()}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;refreshRemSt();scheduleNotif();if(store.getUser()&&!T)store.pull(S,DEF).then(()=>{render();scheduleNotif()})});
+if(native.isNative){refreshRemSt();native.onReminderTap(t=>{if(location.hash!=='#'+t)location.hash=t})}
+else if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

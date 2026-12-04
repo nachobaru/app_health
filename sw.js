@@ -1,7 +1,7 @@
 // Service worker: guarda la app para abrirla sin conexión.
 // Sube la versión cuando cambien los archivos para forzar la actualización.
-const CACHE = 'grizz-v8';
-const ASSETS = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/store.js', 'js/config.js', 'manifest.webmanifest', 'icons/logo.png', 'icons/favicon-32.png', 'icons/icon-192.png'];
+const CACHE = 'grizz-v9';
+const ASSETS = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/store.js', 'js/config.js', 'js/native.js', 'manifest.webmanifest', 'icons/logo.png', 'icons/favicon-32.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

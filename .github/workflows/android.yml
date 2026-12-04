@@ -1,0 +1,51 @@
+name: App Android (APK)
+
+# Compila el APK en cada cambio. En main, además, lo publica en la release
+# "android" para descargarlo siempre desde el mismo enlace:
+# https://github.com/nachobaru/app_health/releases/download/android/grizz.apk
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Copiar la web a www/ y sincronizar Capacitor
+        run: npm run sync
+      - name: Compilar APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Renombrar
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk grizz.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grizz-apk
+          path: grizz.apk
+      - name: Publicar en la release "android"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "Grizz para Android" --notes "APK de Grizz Health para Android. Se actualiza con cada cambio en main." --latest
+          gh release upload android grizz.apk --clobber

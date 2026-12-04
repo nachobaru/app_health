@@ -1,0 +1,14 @@
+{
+  "appId": "com.nachobaru.grizz",
+  "appName": "Grizz",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#17120f"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_grizz",
+      "iconColor": "#ff5a1f"
+    }
+  }
+}

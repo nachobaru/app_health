@@ -1,0 +1,21 @@
+{
+  "name": "grizz-health",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Grizz Health: app web (PWA) y app Android con Capacitor",
+  "scripts": {
+    "build:www": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && cap sync android",
+    "apk": "node scripts/build-www.mjs && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.3.7",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.3.7",
+    "@capacitor/local-notifications": "8.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.7"
+  }
+}
