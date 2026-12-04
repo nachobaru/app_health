@@ -547,6 +547,9 @@ function viewNutriHist(){
  const m30=Array.from({length:30},(_,i)=>addDays(t,-i)).filter(d=>days[d]),ok30=m30.filter(d=>nState(kc(d),g.kcal)==='ok').length;
  const A=autoGoal(),tdee=A.tdee,bal=tdee&&logged.length?logged.reduce((s,d)=>s+kc(d)-tdee,0):null;
  let streak=0;for(let d=days[t]?t:addDays(t,-1);days[d];d=addDays(d,-1))streak++;
+ // Cambio real de la báscula en la misma semana: último registro hasta hace 7 días (o el primero de la semana) contra el último.
+ const ws=wSeries(),wEnd=ws.at(-1),wStart=wEnd&&([...ws].reverse().find(x=>x.d<=addDays(t,-7))||ws.find(x=>x.d>=addDays(t,-7)));
+ const real=wEnd&&wStart&&wStart.d<wEnd.d&&wEnd.d>=addDays(t,-7)?{v:wEnd.v-wStart.v,from:wStart.d,to:wEnd.d}:null;
  const W=320,H=150,top=Math.max(g.kcal*1.3,...wk.map(kc)),y=v=>H-24-(v/top)*(H-44),bw=28,gx=i=>18+i*((W-36)/7)+((W-36)/7-bw)/2;
  const bars=wk.map((d,i)=>{const k=kc(d),st=nState(k,g.kcal),x=gx(i),yy=y(k);return `<rect class="nbar" x="${x}" y="${yy.toFixed(1)}" width="${bw}" height="${Math.max(0,H-24-yy).toFixed(1)}" rx="7" fill="${st==='over'?'var(--bad)':st==='ok'?'var(--acc)':'var(--acc2)'}" ${k?'':'opacity="0"'}/>${k?`<text x="${x+bw/2}" y="${(yy-6).toFixed(1)}" text-anchor="middle" style="font-size:11px;fill:var(--ink);font-weight:700">${Math.round(k)}</text>`:''}<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" style="${d===t?'fill:var(--ink);font-weight:800':''}">${['D','L','M','X','J','V','S'][parse(d).getDay()]}</text>`}).join('');
  const chart=`<svg class="nweek" viewBox="0 0 ${W} ${H}"><line x1="10" x2="${W-10}" y1="${y(g.kcal).toFixed(1)}" y2="${y(g.kcal).toFixed(1)}" stroke="var(--ink)" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="5 4"/>${bars}</svg>`;
@@ -559,7 +562,8 @@ function viewNutriHist(){
  <main class="wrap lift">${nSeg()}
   <div class="card"><h2>Esta semana <span class="sub">${logged.length}/7 días apuntados</span></h2>${chart}
    <div class="hstack mute nleg"><span><i style="background:var(--acc)"></i>en objetivo (±10 %)</span><span><i style="background:var(--acc2)"></i>por debajo</span><span><i style="background:var(--bad)"></i>por encima</span><span><i class="dash"></i>objetivo ${g.kcal} kcal</span></div>
-   ${bal!=null?`<div class="nbal ${bal<0?'down':'up'}"><b>${bal<0?'−':'+'}${fmt(Math.abs(bal)/7700,2)} kg</b><span>Balance de los días apuntados frente a tu gasto (~${tdee} kcal/día): ${bal<0?'−':'+'}${Math.abs(Math.round(bal)).toLocaleString('es-ES')} kcal. Compáralo con lo que marca la báscula.</span></div>`:`<p class="mute" style="font-size:13px;margin:12px 0 0">Completa tus datos en Diario → Objetivo diario para ver tu balance frente a lo que gastas.</p>`}</div>
+   ${bal!=null?`<div class="nbal ${bal<0?'down':'up'}"><span class="nlab">Según calorías</span><b>${bal<0?'−':'+'}${fmt(Math.abs(bal)/7700,2)} kg</b><span>Balance de los días apuntados frente a tu gasto (~${tdee} kcal/día): ${bal<0?'−':'+'}${Math.abs(Math.round(bal)).toLocaleString('es-ES')} kcal. Estimación según lo que comes.</span>
+    <div class="nreal">${real?`<b class="${real.v<0?'down':real.v>0?'up':''}">${sgn(real.v)} kg</b><span>Báscula (Peso): ${dmy(real.from)} → ${dmy(real.to)}. El peso diario baila con el agua y la sal: fíate de la tendencia de varias semanas.</span>`:`<span>Registra tu peso en "Peso" al menos dos veces en la semana para compararlo con la báscula.</span>`}</div></div>`:`<p class="mute" style="font-size:13px;margin:12px 0 0">Completa tus datos en Diario → Objetivo diario para ver tu balance frente a lo que gastas.</p>`}</div>
   <div class="card"><div class="stats">
    <div class="stat"><span>Proteína media</span><b>${p7!=null?Math.round(p7):'–'} g</b><span>objetivo ${g.p} g</span></div>
    <div class="stat"><span>En objetivo</span><b>${ok30}/${m30.length}</b><span>días (30 d)</span></div>
