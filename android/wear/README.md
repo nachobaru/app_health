@@ -18,7 +18,14 @@ El reloj guarda las rutinas y el entreno en curso, así que funciona sin el móv
 
 GitHub Actions (`.github/workflows/android.yml`) compila `:wear:assembleDebug` junto al móvil y, en `main`, publica `grizz-wear.apk` en la release "android".
 
-## Instalar en el reloj (ADB por Wi-Fi)
+## Instalar en el reloj desde el móvil (sin PC)
+
+1. En el reloj, activa Depuración ADB y Depuración inalámbrica (ver abajo, paso 1).
+2. En el móvil, instala **Wear Installer 2** (Play Store) y descarga `grizz-wear.apk` desde nachobaru.github.io/app_health/descargar.
+3. Empareja una vez: en el reloj, Depuración inalámbrica → Vincular nuevo dispositivo, y escribe IP, puerto y código en Wear Installer 2.
+4. Elige `grizz-wear.apk` y pulsa instalar. Para actualizar, repite este paso con el APK nuevo.
+
+## Instalar en el reloj desde el ordenador (ADB por Wi-Fi)
 
 1. En el reloj: Ajustes → Sistema → Información → toca 7 veces "Número de compilación". Luego Ajustes → Opciones de desarrollador → activa **Depuración ADB** y **Depuración inalámbrica**.
 2. En Depuración inalámbrica → **Vincular nuevo dispositivo**: aparecen una IP:puerto y un código.
