@@ -1,0 +1,51 @@
+// Grizz para el reloj (Wear OS). App nativa en Kotlin + Jetpack Compose for Wear OS.
+// Comparte applicationId y llave de firma con la app del móvil: es lo que exige
+// la Wearable Data Layer para que los dos se hablen (rutinas → reloj, entrenos → móvil).
+plugins {
+    id 'org.jetbrains.kotlin.android' version '2.2.21'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.21'
+}
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.nachobaru.grizz.wear"
+    compileSdk = 36
+    defaultConfig {
+        applicationId "com.nachobaru.grizz"
+        minSdkVersion 30
+        targetSdkVersion 36
+        // Misma numeración que el móvil (1.0.<run>) para instalar encima.
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+    signingConfigs {
+        debug {
+            storeFile file('../app/grizz-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release { minifyEnabled false }
+    }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation "androidx.activity:activity-compose:1.11.0"
+    implementation "androidx.wear.compose:compose-foundation:1.5.0"
+    implementation "com.google.android.gms:play-services-wearable:19.0.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+}

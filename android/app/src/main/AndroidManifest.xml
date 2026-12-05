@@ -66,6 +66,16 @@
                 android:resource="@xml/widget_tabata_info" />
         </receiver>
 
+        <!-- Reloj Wear OS: recibe los entrenos hechos en el reloj (aunque la app esté cerrada) -->
+        <service
+            android:name=".WearSyncService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/grizz/done" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
