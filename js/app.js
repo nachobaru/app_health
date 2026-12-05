@@ -106,15 +106,19 @@ function drawChart(){
  const pts=range?all.filter(p=>p.d>=addDays(t,-range+1)):all;
  const W=el.clientWidth,H=el.clientHeight,m={l:40,r:14,t:16,b:26};
  if(!pts.length){el.innerHTML='<p class="empty">Sin registros en este periodo</p>';return}
- const d0=range?addDays(t,-range+1):pts[0].d,d1=t,span=Math.max(1,diffDays(d0,d1));
+ // Eje X ajustado a los datos: del primer al último registro del periodo, con un mínimo de una semana centrado (pocos datos quedan en medio).
+ const d0=pts[0].d,dn=diffDays(d0,pts.at(-1).d),MIN=6;
+ let xa,xb;if(dn<MIN){const h=(MIN-dn)/2;xa=-h;xb=dn+h}else{const pd=Math.max(.5,dn*.03);xa=-pd;xb=dn+pd}
+ const xs=xb-xa;
  const g=S.weight.goal;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));
  if(g&&g>=lo-3&&g<=hi+3){lo=Math.min(lo,g);hi=Math.max(hi,g)}
  const padv=Math.max(.5,(hi-lo)*.15);lo-=padv;hi+=padv;
  const step=[.5,1,2,5,10,20].find(s=>(hi-lo)/s<=5)||50;
- const x=d=>m.l+diffDays(d0,d)/span*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+ const x=d=>m.l+(diffDays(d0,d)-xa)/xs*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
  let s='';
  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v,step<1?1:0)}</text>`;
- const nT=W<420?3:5;for(let i=0;i<=nT;i++){const d=addDays(d0,Math.round(span*i/nT)),dd=parse(d);s+=`<text x="${x(d)}" y="${H-6}" text-anchor="${i==0?'start':i==nT?'end':'middle'}">${dd.getDate()} ${MESC[dd.getMonth()]}</text>`}
+ const nT=W<420?3:5,ta=Math.ceil(xa),tb=Math.floor(xb),ticks=[...new Set(Array.from({length:nT+1},(_,i)=>Math.round(ta+(tb-ta)*i/nT)))];
+ for(const k of ticks){const d=addDays(d0,k),dd=parse(d),px=x(d);s+=`<text x="${px}" y="${H-6}" text-anchor="${px<m.l+24?'start':px>W-m.r-24?'end':'middle'}">${dd.getDate()} ${MESC[dd.getMonth()]}</text>`}
  if(g)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="6 5"/>`;
  const line=pts.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+','+y(p.v).toFixed(1)).join('');
  s+=`<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".32"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>`;
