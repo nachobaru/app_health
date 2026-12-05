@@ -74,6 +74,13 @@ nav.tabs a.on{color:var(--acc)}
 .check svg{width:26px;height:26px;opacity:.25}
 .check.on{border-color:transparent;color:var(--bg);transform:scale(1.04)}
 .check.on svg{opacity:1}
+.hbtns{display:flex;align-items:center;gap:8px}
+.nope{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--mute);display:grid;place-items:center;padding:0;transition:all .2s}
+.nope svg{width:18px;height:18px;opacity:.5}
+.nope.on{background:var(--bad);border-color:transparent;color:var(--bg)}
+.nope.on svg{opacity:1}
+.nomark{color:var(--bad)}
+.week i.no{background:color-mix(in srgb,var(--bad) 70%,var(--line))}
 .week{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:12px}
 .week i{aspect-ratio:1;border-radius:5px;background:var(--line);display:block}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}

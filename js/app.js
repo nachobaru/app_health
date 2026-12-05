@@ -130,7 +130,9 @@ const chartRO=new ResizeObserver(()=>drawChart());
 // ---------- hábitos ----------
 let openHabit=null,calMonth=null,newColor=COLORS[0],newIcon='agua';
 const PHRASES=['La constancia gana a la intensidad.','No rompas la cadena.','Pequeños pasos, cada día.','Hoy cuenta. Márcalo.','Eres lo que haces a diario.','Un día más es un día ganado.'];
-function hStreak(h){let t=today(),n=0;if(!h.done[t])t=addDays(t,-1);for(let d=t;h.done[d];d=addDays(d,-1))n++;return n}
+const XMARK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const hMiss=(h,d)=>!!h.miss?.[d];
+function hStreak(h){let t=today(),n=0;if(!h.done[t]){if(hMiss(h,t))return 0;t=addDays(t,-1)}for(let d=t;h.done[d];d=addDays(d,-1))n++;return n}
 function hBest(h){const ds=Object.keys(h.done).filter(d=>h.done[d]).sort();let best=0,cur=0,prev=null;for(const d of ds){cur=prev&&diffDays(prev,d)===1?cur+1:1;best=Math.max(best,cur);prev=d}return best}
 function hRate(h,days=30){const t=today();const start=h.created>addDays(t,-days+1)?h.created:addDays(t,-days+1);const n=diffDays(start,t)+1;let c=0;for(let i=0;i<n;i++)if(h.done[addDays(start,i)])c++;return n?c/n:0}
 function ringSvg(p,col){const R=36,C=2*Math.PI*R;return `<svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--card)" stroke-width="9"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" class="ringfill" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" style="fill:var(--ink);font-size:17px;font-weight:800">${Math.round(p*100)}%</text></svg>`}
@@ -144,16 +146,17 @@ function viewHabitos(){
  const doneToday=H.filter(h=>h.done[t]).length;
  const p=H.length?doneToday/H.length:0;
  const bestStreak=Math.max(0,...H.map(hStreak));
- const phrase=H.length&&doneToday===H.length?'¡Día completo! Así se hace.':PHRASES[new Date().getDate()%PHRASES.length];
+ const missToday=H.filter(h=>hMiss(h,t)).length;
+ const phrase=H.length&&doneToday===H.length?'¡Día completo! Así se hace.':H.length&&doneToday+missToday===H.length?'Día cerrado. Mañana, revancha.':PHRASES[new Date().getDate()%PHRASES.length];
  if(openHabit){const h=H.find(x=>x.id===openHabit);if(h)return viewHabit(h);openHabit=null}
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div style="text-align:right"><div class="big">${doneToday}<small>/ ${H.length}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div></div></header>
  <main class="wrap lift">
   ${H.length?`<div class="card"><div class="ring-row">${ringSvg(p,'var(--acc2)')}<div><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bestStreak}</span> ${bestStreak===1?"día":"días"} es tu mejor racha activa</div></div></div></div>
-  ${H.map(h=>{const on=!!h.done[t],st=hStreak(h);return `<div class="card"><div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
-   <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st} ${st===1?'día':'días'}</span><span>${Math.round(hRate(h)*100)}% este mes</span></div></div>
-   <button class="check ${on?'on':''}" style="${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy">${ico('check',3)}</button></div>
-   <div class="week">${Array.from({length:14},(_,i)=>{const d=addDays(t,i-13);return `<i title="${d}" class="${h.done[d]&&d===t?'on':''}" style="${h.done[d]?'background:'+h.color:d<h.created?'opacity:.35':''}"></i>`}).join('')}</div></div>`}).join('')}`
+  ${H.map(h=>{const on=!!h.done[t],no=hMiss(h,t),st=hStreak(h);return `<div class="card"><div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
+   <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st} ${st===1?'día':'días'}</span>${no?'<span class="nomark">No cumplido hoy</span>':''}<span>${Math.round(hRate(h)*100)}% este mes</span></div></div>
+   <div class="hbtns"><button class="nope ${no?'on':''}" data-nope="${h.id}" aria-label="No cumplido hoy" aria-pressed="${no}">${XMARK}</button><button class="check ${on?'on':''}" style="${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy" aria-pressed="${on}">${ico('check',3)}</button></div></div>
+   <div class="week">${Array.from({length:14},(_,i)=>{const d=addDays(t,i-13);return `<i title="${d}" class="${h.done[d]&&d===t?'on':''}${d===t&&hMiss(h,d)?' no':''}" style="${h.done[d]?'background:'+h.color:d<h.created?'opacity:.35':''}"></i>`}).join('')}</div></div>`}).join('')}`
   :`<div class="card empty"><svg viewBox="0 0 120 80"><g fill="var(--acc2)">${Array.from({length:21},(_,i)=>`<rect x="${6+(i%7)*16}" y="${8+Math.floor(i/7)*24}" width="12" height="18" rx="4" opacity="${[1,1,1,.2,1,1,1,1,.2,1,1,1,1,1,1,1,1,1,1,.2,.2][i]}"/>`).join('')}</g></svg><b style="color:var(--ink)">Crea tu primer hábito</b><br>Pulsa el botón + de abajo y márcalo cada día para hacer crecer tu racha.</div>`}
   ${native.isNative?viewReminderNative():`<div class="card"><h2>Recordatorio diario</h2><p class="mute" style="margin:-4px 0 12px;font-size:14px">Añade un aviso diario a tu calendario del móvil para acordarte de marcar tus hábitos.</p>
    <div class="hstack"><input id="htime" type="time" value="${esc(S.habits.reminder)}" style="width:130px"><button class="btn ghost" id="ics">Añadir al calendario</button><button class="btn plain sm" id="notif">Avisos en este navegador</button></div>
@@ -164,7 +167,7 @@ function viewHabit(h){
  const t=today();if(!calMonth)calMonth=t.slice(0,7);
  const [Y,M]=calMonth.split('-').map(Number),first=new Date(Y,M-1,1),days=new Date(Y,M,0).getDate(),off=(first.getDay()+6)%7;
  let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
- for(let d=1;d<=days;d++){const k=Y+'-'+pad(M)+'-'+pad(d);const fut=k>t,on=!!h.done[k],miss=!on&&!fut&&k>=h.created&&k<t;
+ for(let d=1;d<=days;d++){const k=Y+'-'+pad(M)+'-'+pad(d);const fut=k>t,on=!!h.done[k],miss=!on&&!fut&&((k>=h.created&&k<t)||(k===t&&hMiss(h,k)));
   cells+=`<button data-day="${k}" class="${on?'done':''} ${miss?'miss':''} ${k===t?'today':''}" style="${on?'background:'+h.color:''}" ${fut?'disabled':''}>${d}</button>`}
  const monthDone=Object.keys(h.done).filter(k=>h.done[k]&&k.startsWith(calMonth)).length;
  return `<header class="hero" style="background:${h.color};color:#17120f;--mute:#17120fb3;--ink:#17120f"><div class="wrap"><button class="btn sm" style="background:#17120f22;color:#17120f" id="back">‹ Hábitos</button>
@@ -172,7 +175,7 @@ function viewHabit(h){
  <main class="wrap lift">
   <div class="card"><div class="hstack" style="justify-content:space-between;margin-bottom:12px"><button class="btn plain sm" id="mprev">‹</button><h2 style="margin:0;text-transform:capitalize">${MES[M-1]} ${Y}</h2><button class="btn plain sm" id="mnext" ${calMonth>=t.slice(0,7)?'disabled style="opacity:.3"':''}>›</button></div>
    <div class="cal">${['L','M','X','J','V','S','D'].map(d=>`<span class="dn">${d}</span>`).join('')}${cells}</div>
-   <p class="mute" style="font-size:13px;margin:12px 0 0">Toca un día para marcarlo o desmarcarlo. En rojo, los días que no lo cumpliste.</p></div>
+   <p class="mute" style="font-size:13px;margin:12px 0 0">Toca un día para marcarlo o desmarcarlo. En rojo, los días que no lo cumpliste. Hoy puedes tocar dos veces para marcarlo como no cumplido.</p></div>
   <div class="card"><div class="stats">
    <div class="stat"><span>Racha actual</span><b class="flame" style="font-size:22px">${FLAME} ${hStreak(h)}</b></div>
    <div class="stat"><span>Mejor racha</span><b>${hBest(h)} ${hBest(h)===1?'día':'días'}</b></div>
@@ -209,7 +212,7 @@ function scheduleNotif(){
  clearTimeout(notifTimer);
  try{if(!('Notification' in window)||Notification.permission!=='granted')return}catch(e){return}
  const [hh,mm]=S.habits.reminder.split(':').map(Number);const now=new Date(),at=new Date();at.setHours(hh,mm,0,0);if(at<=now)at.setDate(at.getDate()+1);
- notifTimer=setTimeout(()=>{const pend=S.habits.habits.filter(h=>!h.done[today()]).length;if(pend)try{new Notification('Grizz Health',{body:`Te quedan ${pend} hábitos por marcar hoy`})}catch(e){}scheduleNotif()},at-now);
+ notifTimer=setTimeout(()=>{const pend=S.habits.habits.filter(h=>!h.done[today()]&&!hMiss(h,today())).length;if(pend)try{new Notification('Grizz Health',{body:`Te quedan ${pend} hábitos por marcar hoy`})}catch(e){}scheduleNotif()},at-now);
 }
 
 // ---------- training ----------
@@ -882,7 +885,7 @@ function viewInicio(){
  const todayV=S.weight.entries[t],last30=arr.filter(x=>x.d>=addDays(t,-29));
  const best=H.length?Math.max(...H.map(hStreak)):0;
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
-  <div><div class="hello">${greeting()}</div><p>${H.length&&done===H.length?'Día completo':H.length?`${H.length-done} ${H.length-done===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'}</p></div></div></div></header>
+  <div><div class="hello">${greeting()}</div><p>${(()=>{const pend=H.filter(h=>!h.done[t]&&!hMiss(h,t)).length;return H.length&&done===H.length?'Día completo':H.length&&!pend?'Día cerrado':H.length?`${pend} ${pend===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'})()}</p></div></div></div></header>
  <main class="wrap lift">
   ${tabOn('peso')||tabOn('habitos')?`<div class="duo ${tabOn('peso')&&tabOn('habitos')?'':'solo'}">${tabOn('peso')?`
    <a class="card tile" href="#peso"><div class="tlabel">Peso</div><div class="tnum2">${st?fmt(st.last.v):'–'}<small>kg</small></div>
@@ -891,7 +894,7 @@ function viewInicio(){
     <div class="tsub"><span class="flame">${FLAME} ${best}</span> ${best===1?'día':'días'} de racha</div></a>`:''}
   </div>`:''}
   ${todayV==null&&tabOn('peso')?`<div class="card"><h2>Peso de hoy</h2><form id="wform" class="hstack"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" value="${st?st.last.v:''}" style="width:120px" required><input id="wdate" type="hidden" value="${t}"><button class="btn" type="submit">Guardar</button></form></div>`:''}
-  ${tabOn('habitos')?`<div class="card"><h2>Hoy <span class="sub">${done}/${H.length}</span></h2>${H.length?`<ul class="list">${H.map(h=>{const on=!!h.done[t];return `<li><span class="hico" style="background:${h.color};width:36px;height:36px;border-radius:11px">${ico(h.icon)}</span><span class="grow"><b>${esc(h.name)}</b><br><span class="hmeta"><span class="flame">${FLAME} ${hStreak(h)}</span></span></span><button class="check ${on?'on':''}" style="width:44px;height:44px;${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy">${ico('check',3)}</button></li>`}).join('')}</ul>`:`<p class="mute" style="margin:0">Aún no tienes hábitos. <a href="#habitos" style="color:var(--acc);font-weight:700">Crear uno</a></p>`}</div>`:''}
+  ${tabOn('habitos')?`<div class="card"><h2>Hoy <span class="sub">${done}/${H.length}</span></h2>${H.length?`<ul class="list">${H.map(h=>{const on=!!h.done[t],no=hMiss(h,t);return `<li><span class="hico" style="background:${h.color};width:36px;height:36px;border-radius:11px">${ico(h.icon)}</span><span class="grow"><b>${esc(h.name)}</b><br><span class="hmeta"><span class="flame">${FLAME} ${hStreak(h)}</span></span></span><span class="hbtns"><button class="nope ${no?'on':''}" style="width:36px;height:36px" data-nope="${h.id}" aria-label="No cumplido hoy" aria-pressed="${no}">${XMARK}</button><button class="check ${on?'on':''}" style="width:44px;height:44px;${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy" aria-pressed="${on}">${ico('check',3)}</button></span></li>`}).join('')}</ul>`:`<p class="mute" style="margin:0">Aún no tienes hábitos. <a href="#habitos" style="color:var(--acc);font-weight:700">Crear uno</a></p>`}</div>`:''}
   ${tabOn('training')?`<div class="card"><h2>Entrenar</h2>${S.training.live?`<p style="margin:0 0 10px"><button class="btn" data-gresume="1" style="width:100%">Continuar: ${esc(S.training.live.name)}</button></p>`:''}${S.training.routines.length?`<div class="hstack" style="margin-bottom:10px">${S.training.routines.map(r=>`<button class="btn" data-gstart="${r.id}" style="display:inline-flex;align-items:center;gap:8px">${ico('pesa')}${esc(r.name)}</button>`).join('')}</div>`:''}<div class="hstack">${S.training.presets.map(pr=>`<button class="btn ghost" data-play="${pr.id}" style="display:inline-flex;align-items:center;gap:8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${esc(pr.name)} · ${mmss(totalSecs(pr))}</button>`).join('')}</div></div>`:''}
  </main>`;
 }
@@ -1026,10 +1029,11 @@ document.addEventListener('click',async e=>{
  else if(d.del){delete S.weight.entries[d.del];save('weight');render();toast('Registro borrado')}
  else if(b.id==='wclear'){if(delArm!=='w'){delArm='w';b.textContent='Toca otra vez para confirmar';return}S.weight.entries={};delArm=null;save('weight');render()}
  else if(b.id==='demoW'){let v=84.6;for(let i=59;i>=0;i--){v+=(Math.random()-.58)*.45;if(Math.random()<.85)S.weight.entries[addDays(today(),-i)]=Math.round(v*10)/10}S.weight.goal=S.weight.goal||79;save('weight');render();toast('Datos de ejemplo cargados (puedes borrarlos en Ajustes)')}
- else if(d.tog){const h=S.habits.habits.find(x=>x.id===d.tog),t=today();if(h.done[t])delete h.done[t];else{h.done[t]=true;const s=hStreak(h);beep(990,.12,.15);toast([3,7,14,21,30,60,100].includes(s)?`¡${s} días seguidos! Nuevo hito.`:`¡Hecho! Racha de ${s} ${s===1?'día':'días'}.`)}save('habits');render()}
+ else if(d.tog){const h=S.habits.habits.find(x=>x.id===d.tog),t=today();if(h.done[t])delete h.done[t];else{h.done[t]=true;if(h.miss)delete h.miss[t];const s=hStreak(h);beep(990,.12,.15);toast([3,7,14,21,30,60,100].includes(s)?`¡${s} días seguidos! Nuevo hito.`:`¡Hecho! Racha de ${s} ${s===1?'día':'días'}.`)}save('habits');render()}
+ else if(d.nope){const h=S.habits.habits.find(x=>x.id===d.nope),t=today();if(hMiss(h,t))delete h.miss[t];else{(h.miss||(h.miss={}))[t]=true;delete h.done[t];toast('Anotado como no cumplido. Mañana, a por ello.')}save('habits');render()}
  else if(d.open){animNext=true;openHabit=d.open;calMonth=null;delArm=null;render();window.scrollTo(0,0)}
  else if(b.id==='back'){animNext=true;openHabit=null;render();window.scrollTo(0,0)}
- else if(d.day){const h=S.habits.habits.find(x=>x.id===openHabit);if(h.done[d.day])delete h.done[d.day];else{h.done[d.day]=true;if(d.day<h.created)h.created=d.day}save('habits');render()}
+ else if(d.day){const h=S.habits.habits.find(x=>x.id===openHabit),k=d.day;if(h.done[k]){delete h.done[k];if(k===today())(h.miss||(h.miss={}))[k]=true}else if(hMiss(h,k))delete h.miss[k];else{h.done[k]=true;if(k<h.created)h.created=k}save('habits');render()}
  else if(b.id==='mprev'||b.id==='mnext'){const[y,m]=calMonth.split('-').map(Number);const nd=new Date(y,m-1+(b.id==='mprev'?-1:1),1);calMonth=nd.getFullYear()+'-'+pad(nd.getMonth()+1);render()}
  else if(b.id==='erename'){const h=S.habits.habits.find(x=>x.id===openHabit);h.name=$('#ename').value.trim()||h.name;save('habits');render();toast('Nombre actualizado')}
  else if(b.id==='edel'){if(delArm!==openHabit){delArm=openHabit;render();return}S.habits.habits=S.habits.habits.filter(x=>x.id!==openHabit);openHabit=null;delArm=null;save('habits');render();toast('Hábito borrado')}

@@ -127,7 +127,7 @@ async function doSchedule(habits, time, todayKey) {
   const [hh, mm] = (time || '21:00').split(':').map(Number);
   const now = new Date();
   const total = habits.length;
-  const pendingToday = habits.filter(h => !h.done?.[todayKey]).length;
+  const pendingToday = habits.filter(h => !h.done?.[todayKey] && !h.miss?.[todayKey]).length;
   const list = [];
   for (let i = 0; i < DAYS; i++) {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0, 0);
