@@ -3,6 +3,7 @@ name: App Android (APK)
 # Compila el APK en cada cambio. En main, además, lo publica en la release
 # "android" para descargarlo siempre desde el mismo enlace:
 # https://github.com/nachobaru/app_health/releases/download/android/grizz.apk
+# y la del reloj Wear OS: …/releases/download/android/grizz-wear.apk
 on:
   push:
     branches: [main]
@@ -35,13 +36,19 @@ jobs:
         run: npm run sync
       - name: Compilar APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug --no-daemon
       - name: Renombrar
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk grizz.apk
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk grizz.apk
+          cp android/wear/build/outputs/apk/debug/wear-debug.apk grizz-wear.apk
       - uses: actions/upload-artifact@v4
         with:
           name: grizz-apk
           path: grizz.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grizz-wear-apk
+          path: grizz-wear.apk
       - name: Publicar en la release "android"
         if: github.ref == 'refs/heads/main'
         env:
@@ -50,5 +57,5 @@ jobs:
           VERSION: 1.0.${{ github.run_number }}
         run: |
           gh release view android >/dev/null 2>&1 || gh release create android --title "Grizz $VERSION" --notes "APK de Grizz Health para Android." --latest
-          gh release upload android grizz.apk --clobber
-          gh release edit android --title "Grizz $VERSION" --notes "APK de Grizz Health para Android. Versión $VERSION, compilada desde ${GITHUB_SHA::7}."
+          gh release upload android grizz.apk grizz-wear.apk --clobber
+          gh release edit android --title "Grizz $VERSION" --notes "APK de Grizz Health para Android (grizz.apk) y para el reloj Wear OS (grizz-wear.apk). Versión $VERSION, compilada desde ${GITHUB_SHA::7}."

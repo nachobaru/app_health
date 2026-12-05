@@ -65,6 +65,19 @@ ol span{color:var(--mute);font-size:14px}
 
   <div class="card"><h2>Actualizar</h2><p style="margin:0;color:var(--mute);font-size:15px">Descarga el APK otra vez desde esta página e instálalo encima. No se borra nada: tus datos están en tu cuenta.</p></div>
 
+  <div class="card" id="reloj"><h2>Reloj Wear OS</h2><p style="margin:0;color:var(--mute);font-size:15px">TABATA y musculación en la muñeca, con vibración en cada cambio. Tus rutinas llegan solas desde el móvil y los entrenos vuelven a tu historial.</p>
+    <a class="dl" href="https://github.com/nachobaru/app_health/releases/download/android/grizz-wear.apk" download style="margin-top:16px;min-height:56px;font-size:22px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10l5.5 5.5 5.5-5.5M4 20h16"/></svg>APK del reloj</a>
+    <h3 style="margin:18px 0 10px;font-size:16px">Instalar desde el móvil (sin PC)</h3><ol>
+      <li><div><b>Activa la depuración del reloj</b><span>Ajustes → Sistema → Información → toca 7 veces «Número de compilación». En Opciones de desarrollador, activa Depuración ADB y Depuración inalámbrica.</span></div></li>
+      <li><div><b>Prepara el móvil</b><span>Instala Wear Installer 2 desde Play Store y descarga el APK del reloj con el botón de arriba.</span></div></li>
+      <li><div><b>Empareja (solo la primera vez)</b><span>En el reloj: Depuración inalámbrica → Vincular nuevo dispositivo. Escribe en Wear Installer 2 la IP, el puerto y el código que salen.</span></div></li>
+      <li><div><b>Instala</b><span>En Wear Installer 2, elige grizz-wear.apk (en Descargas) y pulsa instalar. Para actualizar, descárgalo otra vez e instálalo encima.</span></div></li>
+    </ol>
+    <h3 style="margin:14px 0 6px;font-size:16px">Desde el ordenador (ADB)</h3>
+    <p style="margin:0;color:var(--mute);font-size:14px">Con las platform-tools de Android y la Depuración inalámbrica activada: <code>adb pair IP:PUERTO</code> (con el código), <code>adb connect IP:PUERTO</code> y <code>adb install -r grizz-wear.apk</code>.</p>
+    <p style="margin:12px 0 0;color:var(--mute);font-size:14px">Actualiza también la app del móvil para que se sincronicen.</p></div>
+
   <p class="foot">¿Sin Android? Usa la <a href="../">versión web</a> y añádela a la pantalla de inicio.</p>
 </main>
 <script>

@@ -945,6 +945,22 @@ function pushWidgets(){
   weight:st?{value:fmt(st.last.v),sub:st.week!=null?sgn(st.week)+' kg esta semana':(st.last.d===t?'Registrado hoy':'Último: '+parse(st.last.d).getDate()+' '+MESC[parse(st.last.d).getMonth()])}:null,
   habits:{total:H.length,done:H.filter(h=>h.done[t]).length,streak:Math.max(0,...H.map(hStreak))},
   presets:S.training.presets.slice(0,4).map(p=>({id:p.id,name:p.name,info:`${p.work}s/${p.rest}s · ${mmss(totalSecs(p))}`}))});
+
+ // Reloj Wear OS: presets TABATA y rutinas, con el peso y las reps de la última vez ya puestos.
+ native.wearSync({presets:S.training.presets.map(({id,name,prep,work,rest,rounds,sets,setRest})=>({id,name,prep,work,rest,rounds,sets,setRest})),
+  routines:S.training.routines.filter(r=>r.ex.length).map(r=>({id:r.id,name:r.name||'Rutina',ex:r.ex.map(e=>{const l=lastSets(e.x);
+   return{x:e.x,n:exName(e),rest:+e.rest||0,sets:Array.from({length:Math.max(1,+e.sets||1)},(_,j)=>{const p=l?.sets[j]||l?.sets.at(-1);return{kg:num(p?.kg)??'',reps:num(p?.reps??e.reps)??0}})}})}))});
+}
+// Entrenos hechos en el reloj → historial de musculación.
+let wearOn=false;
+function startWear(){
+ if(wearOn||!native.isNative)return;wearOn=true;
+ native.onWearSessions(L=>{
+  const ids=new Set(S.training.sessions.map(s=>s.id));let n=0;
+  for(const s of L){if(!s?.id||ids.has(s.id)||!Array.isArray(s.ex)||!s.ex.length)continue;
+   S.training.sessions.push({id:s.id,r:s.r||null,name:s.name||'Entreno',date:s.date||ymd(new Date(s.start||Date.now())),start:+s.start||Date.now(),end:+s.end||Date.now(),ex:s.ex.map(e=>({x:e.x,n:e.n,sets:(e.sets||[]).map(st=>({kg:num(st.kg)??'',reps:num(st.reps)??0}))}))});ids.add(s.id);n++}
+  if(!n)return;S.training.sessions.sort((a,b)=>a.start-b.start);save('training');render();
+  toast(n===1?'Entreno del reloj guardado':`${n} entrenos del reloj guardados`)});
 }
 window.addEventListener('hashchange',()=>{$('#sheet2')?.remove();stopScan();qf=null;nDate=null;nDetOpen=null;nMonth=null;animNext=true;openHabit=null;calMonth=null;editing=null;delArm=null;if(gv!=='session')gv=null;else if(location.hash!=='#training')gv=null;render();window.scrollTo(0,0)});
 
@@ -1062,7 +1078,7 @@ document.addEventListener('click',async e=>{
 store.onChange(()=>{renderSync();const u=store.getUser()?.id??null;if(u!==lastUser){lastUser=u;if(u){localMode=false;store.pull(S,DEF).then(()=>{render();scheduleNotif()})}else render()}});
 let lastUser=null;
 render();scheduleNotif();
-store.init().then(u=>{booting=false;lastUser=u?.id??null;if(u)store.pull(S,DEF).then(()=>{render();scheduleNotif()});else render()}).catch(()=>{if(!hadSession)booting=false;render()});
+store.init().then(u=>{booting=false;lastUser=u?.id??null;if(u)store.pull(S,DEF).then(()=>{render();scheduleNotif();startWear()});else{render();startWear()}}).catch(()=>{if(!hadSession)booting=false;render();startWear()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;refreshRemSt();scheduleNotif();if(store.getUser()&&!T)store.pull(S,DEF).then(()=>{render();scheduleNotif()})});
 if(native.isNative){refreshRemSt();native.onReminderTap(t=>{if(location.hash!=='#'+t)location.hash=t});
  native.onWidgetLink(([where,id])=>{

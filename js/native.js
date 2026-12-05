@@ -177,3 +177,28 @@ export async function appVersion() {
   if (!isNative) return null;
   try { return (await P('App').getInfo()).version || null; } catch { return null; }
 }
+
+// ---------- reloj Wear OS ----------
+// Rutinas y presets al reloj (solo si han cambiado) y entrenos de vuelta desde el reloj.
+let lastWear = '';
+export function wearSync(data) {
+  const W = P('GrizzWear');
+  if (!W) return;
+  const j = JSON.stringify(data);
+  if (j === lastWear) return;
+  lastWear = j;
+  W.sync({ json: j }).catch(() => { /* sin reloj emparejado: no pasa nada */ });
+}
+
+// fn(sesiones) con los entrenos terminados en el reloj: al abrir, al volver a la app y al llegar.
+export function onWearSessions(fn) {
+  const W = P('GrizzWear');
+  if (!W) return;
+  const take = () => W.takePending().then(r => {
+    const L = (r?.items || []).map(s => { try { return JSON.parse(s); } catch { return null; } }).filter(Boolean);
+    if (L.length) fn(L);
+  }).catch(() => {});
+  W.addListener('wearSession', take);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') take(); });
+  take();
+}
