@@ -182,7 +182,12 @@ fun Home() {
     val d = Grizz.data
     val live = Grizz.live
     WearList {
-        item { T("GRIZZ", 26.sp, color = ORANGE, weight = FontWeight.ExtraBold, display = true, spacing = 2.sp) }
+        item {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                T("GRIZZ", 26.sp, color = ORANGE, weight = FontWeight.ExtraBold, display = true, spacing = 2.sp)
+                T("BY BARU", 10.sp, color = MUTED, weight = FontWeight.SemiBold, display = true, spacing = 2.sp)
+            }
+        }
         if (live != null) item {
             Chip("Continuar", "${live.name} · ${live.doneSets}/${live.totalSets} series", accent = true, ico = Ico.PESA) { Grizz.resume() }
         }
