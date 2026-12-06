@@ -1,5 +1,6 @@
 import * as store from './store.js';
 import * as native from './native.js';
+import {showTour,tourSeen,tourOpen} from './tour.js';
 
 // ---------- utilidades ----------
 const $=s=>document.querySelector(s);
@@ -870,6 +871,7 @@ function openSheet(){
   <h2 style="margin:20px 0 0;font-size:18px">Menú inferior</h2><p class="mute" style="font-size:13px;margin:4px 0 0">Elige las secciones que quieres ver. Inicio siempre está.</p>
   <div class="tabtoggles">${Object.entries(TAB_NAMES).map(([k,n])=>`<button data-tabt="${k}" class="${tabOn(k)?'on':''}" aria-label="Mostrar ${n}"><span>${n}</span><i></i></button>`).join('')}</div>
   <h2 style="margin:20px 0 0;font-size:18px">Tema</h2><div class="palettes">${PALETTES.map(([k,n,cs])=>`<button data-pal="${k}" class="${document.documentElement.dataset.palette===k?'on':''}">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}<br>${n}</button>`).join('')}</div>
+  <h2 style="margin:20px 0 0;font-size:18px">Ayuda</h2><p style="margin:8px 0 0"><button class="btn plain sm" id="tourbtn">Ver tutorial</button></p>
   ${!store.configured?'<p class="mute" style="font-size:13px;margin:14px 0 0">La sincronización se activa al configurar Supabase en js/config.js.</p>':''}
   ${native.isNative?'<p class="mute" id="appver" style="font-size:13px;margin:16px 0 0"></p>':''}</div>`;
  document.body.appendChild(el);
@@ -936,7 +938,9 @@ function render(){
  const f=$('#wfig');chartRO.disconnect();if(f){chartRO.observe(f);drawChart()}
  window.scrollTo(0,y);
  pushWidgets();
+ if(!tourSeen()&&!tourOpen()){clearTimeout(render.tt);render.tt=setTimeout(()=>{if(!tourSeen()&&!$('#sheet')&&!T)openTour()},500)}
 }
+function openTour(){showTour({palettes:PALETTES,onPalette:setPalette})}
 // Widgets de Android: último peso, hábitos de hoy y rutinas TABATA.
 function pushWidgets(){
  if(!native.isNative)return;
@@ -1039,6 +1043,7 @@ document.addEventListener('click',async e=>{
  if(d.pal){setPalette(d.pal);return}
  if(d.tabt){toggleTab(d.tabt);return}
  if(b.id==='sclose'){$('#sheet')?.remove();return}
+ if(b.id==='tourbtn'){$('#sheet')?.remove();openTour();return}
  if(b.id==='logout'){$('#sheet')?.remove();await store.signOut();store.resetLocal(S,DEF);localMode=false;try{localStorage.removeItem('salud.localMode')}catch(e){}render();return}
  if(b.id==='tologin'){$('#sheet')?.remove();localMode=false;try{localStorage.removeItem('salud.localMode')}catch(e){}render();return}
  if(b.id==='export'){download('grizz-'+today()+'.json',JSON.stringify(S,null,2),'application/json');return}
