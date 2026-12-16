@@ -140,6 +140,57 @@ const hMiss=(h,d)=>!!h.miss?.[d];
 function hStreak(h){let t=today(),n=0;if(!h.done[t]){if(hMiss(h,t))return 0;t=addDays(t,-1)}for(let d=t;h.done[d];d=addDays(d,-1))n++;return n}
 function hBest(h){const ds=Object.keys(h.done).filter(d=>h.done[d]).sort();let best=0,cur=0,prev=null;for(const d of ds){cur=prev&&diffDays(prev,d)===1?cur+1:1;best=Math.max(best,cur);prev=d}return best}
 function hRate(h,days=30){const t=today();const start=h.created>addDays(t,-days+1)?h.created:addDays(t,-days+1);const n=diffDays(start,t)+1;let c=0;for(let i=0;i<n;i++)if(h.done[addDays(start,i)])c++;return n?c/n:0}
+// Análisis de un hábito: cada día desde que se creó cuenta como cumplido o no (un día pasado sin marcar = no cumplido; hoy solo cuenta si ya está marcado).
+const DOW=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],DOWC=['L','M','X','J','V','S','D'];
+const pctOf=a=>a.length?a.filter(x=>x.ok).length/a.length:null;
+function hAnalysis(h){
+ const t=today(),first=Object.keys(h.done).filter(k=>h.done[k]).sort()[0];
+ const start=first&&first<h.created?first:h.created,end=h.done[t]||hMiss(h,t)?t:addDays(t,-1);
+ const n=end<start?0:diffDays(start,end)+1,seq=[];
+ for(let i=0,d=start;i<n;i++,d=addDays(d,1))seq.push({d,ok:!!h.done[d],w:(parse(d).getDay()+6)%7});
+ let missRun=0,run=0;for(const x of seq){run=x.ok?0:run+1;if(run>missRun)missRun=run}
+ const wr=DOW.map((_,i)=>pctOf(seq.filter(x=>x.w===i)));
+ let weak=null,best=null;
+ if(n>=14){const idx=wr.map((r,i)=>i);weak=idx.reduce((a,i)=>wr[i]<wr[a]?i:a,0);best=idx.reduce((a,i)=>wr[i]>wr[a]?i:a,0)}
+ const W=n>=56?28:n>=28?14:n>=14?7:0,rec=W?pctOf(seq.slice(-W)):null,prev=W?pctOf(seq.slice(-2*W,-W)):null;
+ const weeks=[];for(let b=0;b<8&&n-7*b>0;b++){const sl=seq.slice(Math.max(0,n-7*(b+1)),n-7*b);weeks.unshift({d:sl[0].d,r:pctOf(sl),rec:W&&b<W/7})}
+ return {n,done:seq.filter(x=>x.ok).length,rate:pctOf(seq),last30:pctOf(seq.slice(-30)),missRun,wr,weak,best,flat:weak!=null&&wr[best]-wr[weak]<.1,W,rec,prev,weeks};
+}
+function hTip(a){
+ const P=r=>Math.round(r*100)+' %';
+ if(a.n<14)return 'Sigue marcando cada día. Con dos semanas de datos te diré cuál es tu punto débil y cómo reforzarlo.';
+ if(!a.flat){const d=DOW[a.weak];
+  if(a.weak>=5)return `Los ${d}s se te escapan (${P(a.wr[a.weak])}). El fin de semana rompe la rutina: hazlo nada más levantarte, antes de que el día se complique.`;
+  if(a.weak===0)return `Los lunes te cuestan (${P(a.wr[0])}). Déjalo preparado el domingo por la noche y ponte un aviso extra para el lunes.`;
+  return `El ${d} es tu punto débil (${P(a.wr[a.weak])}). Piensa qué tiene ese día (agenda, cansancio) y resérvale un momento fijo.`}
+ if(a.prev!=null&&a.rec-a.prev<=-.1)return 'Has bajado respecto a las semanas anteriores. Vuelve a lo básico: si no puedes completo, haz la versión mínima para no cortar la racha.';
+ if(a.missRun>=3)return 'Rendimiento parejo toda la semana. Tu reto son los baches: aplica la regla de no fallar nunca dos días seguidos.';
+ return 'Eres igual de constante todos los días. Mantén el ritmo y apunta a superar tu mejor racha.';
+}
+function viewAnalysis(h){
+ const a=hAnalysis(h),P=r=>r==null?'–':Math.round(r*100)+'%',st=hStreak(h),bst=hBest(h),dd=n=>n+(n===1?' día':' días');
+ const col=h.color,soft=`color-mix(in srgb,${col} 45%,var(--card2))`;
+ const resumen=`<div class="card"><h2>Resumen</h2><div class="stats">
+   <div class="stat"><span>Cumplimiento</span><b>${P(a.rate)}</b><small class="mute">${a.done} de ${dd(a.n)}</small></div>
+   <div class="stat"><span>Últimos 30 días</span><b>${P(a.last30)}</b></div>
+   <div class="stat"><span>Racha actual</span><b class="flame">${FLAME} ${st}</b></div>
+   <div class="stat"><span>Mejor racha</span><b>${dd(bst)}</b></div>
+   <div class="stat"><span>Peor bache</span><b${a.missRun>=3?' style="color:var(--bad)"':''}>${dd(a.missRun)}</b><small class="mute">seguidos sin cumplir</small></div>
+   <div class="stat"><span>Próxima meta</span><b>${[3,7,14,21,30,60,100,365].find(n=>n>st)||'∞'} días</b></div></div></div>`;
+ if(a.n<14)return resumen+`<div class="card"><h2>Análisis</h2><p class="mute" style="margin:0;font-size:14px">Llevas ${dd(a.n)} de datos. A partir de 14 verás aquí tu punto débil, tu mejor día de la semana y tu tendencia.</p></div>`;
+ const bars=a.wr.map((r,i)=>{const cls=!a.flat&&i===a.weak?'weak':!a.flat&&i===a.best?'best':'';
+  return `<div class="anb ${cls}"><em>${P(r)}</em><div class="anb-t"><i style="height:${Math.max(4,(r||0)*100)}%;background:${cls==='weak'?'var(--bad)':cls==='best'?col:soft}"></i></div><span>${DOWC[i]}</span></div>`}).join('');
+ const dias=`<div class="card"><h2>Por día de la semana</h2><div class="anbars">${bars}</div>
+   ${a.flat?`<p class="mute" style="margin:12px 0 0;font-size:14px">Sin un día flojo claro: tu cumplimiento es parecido toda la semana.</p>`
+   :`<div class="anhl"><div class="weak"><span>Punto débil</span><b>${DOW[a.weak]}</b><em>${P(a.wr[a.weak])}</em></div><div class="best"><span>Mejor día</span><b>${DOW[a.best]}</b><em>${P(a.wr[a.best])}</em></div></div>`}</div>`;
+ const dl=a.rec-a.prev,pts=Math.round(dl*100),tw=a.W/7,lbl=tw===1?'la última semana':`las últimas ${tw} semanas`,lbp=tw===1?'la anterior':`las ${tw} anteriores`;
+ const tcls=pts>=5?'t-up':pts<=-5?'t-down':'t-flat',tword=pts>=5?'Subiendo':pts<=-5?'Bajando':'Estable';
+ const tend=`<div class="card"><h2>Tendencia</h2><div class="antr ${tcls}"><div><span>Antes</span><b>${P(a.prev)}</b></div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg><div><span>Ahora</span><b>${P(a.rec)}</b></div><div class="antag">${tword}<br><small>${pts>0?'+':pts<0?'−':'±'}${Math.abs(pts)} pts</small></div></div>
+   <div class="anwk">${a.weeks.map(w=>`<div><div class="anb-t"><i style="height:${Math.max(4,w.r*100)}%;background:${w.rec?col:soft}"></i></div><span>${parse(w.d).getDate()} ${MESC[parse(w.d).getMonth()]}</span></div>`).join('')}</div>
+   <p class="mute" style="font-size:13px;margin:10px 0 0">Cumplimiento de ${lbl} (barras de color) frente a ${lbp}. Cada barra es una semana.</p></div>`;
+ const tip=`<div class="card antip" style="--hc:${col}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg><div><h2>Consejo</h2><p>${hTip(a)}</p></div></div>`;
+ return resumen+dias+tend+tip;
+}
 function ringSvg(p,col){const R=36,C=2*Math.PI*R;return `<svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--card)" stroke-width="9"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" class="ringfill" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" style="fill:var(--ink);font-size:17px;font-weight:800">${Math.round(p*100)}%</text></svg>`}
 function habitForm(){return `<form id="hform"><input id="hname" maxlength="40" placeholder="p. ej. Beber 2 L de agua, Leer 20 min…" required>
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Icono</p><div class="swatches" id="hicons">${Object.keys(ICONS).filter(k=>k!=='check').map(k=>`<button type="button" data-ic="${k}" class="${newIcon===k?'on':''}" style="background:${newColor}">${ico(k)}</button>`).join('')}</div>
@@ -178,24 +229,18 @@ function viewHabit(h){
  return `<header class="hero" style="background:${h.color};color:#17120f;--mute:#17120fb3;--ink:#17120f"><div class="wrap"><button class="btn sm" style="background:#17120f22;color:#17120f" id="back">‹ Hábitos</button>
   <div class="row" style="margin-top:14px"><div><h1>${esc(h.name)}</h1><p>desde el ${parse(h.created).getDate()} de ${MES[parse(h.created).getMonth()]}</p></div><div style="text-align:right"><div class="big">${hStreak(h)}<small>${hStreak(h)===1?'día':'días'}</small></div><p style="margin:2px 0 0">racha actual</p></div></div></div></header>
  <main class="wrap lift">
-  <div class="card"><div class="hstack" style="justify-content:space-between;margin-bottom:12px"><button class="btn plain sm" id="mprev">‹</button><h2 style="margin:0;text-transform:capitalize">${MES[M-1]} ${Y}</h2><button class="btn plain sm" id="mnext" ${calMonth>=t.slice(0,7)?'disabled style="opacity:.3"':''}>›</button></div>
+  <div class="card"><div class="hstack" style="justify-content:space-between;margin-bottom:12px"><button class="btn plain sm" id="mprev">‹</button><h2 style="margin:0;text-transform:capitalize">${MES[M-1]} ${Y}<span class="sub" style="text-transform:none">${monthDone} ${monthDone===1?'día':'días'}</span></h2><button class="btn plain sm" id="mnext" ${calMonth>=t.slice(0,7)?'disabled style="opacity:.3"':''}>›</button></div>
    <div class="cal">${['L','M','X','J','V','S','D'].map(d=>`<span class="dn">${d}</span>`).join('')}${cells}</div>
    <p class="mute" style="font-size:13px;margin:12px 0 0">Toca un día para marcarlo o desmarcarlo. En rojo, los días que no lo cumpliste. Hoy puedes tocar dos veces para marcarlo como no cumplido.</p></div>
-  <div class="card"><div class="stats">
-   <div class="stat"><span>Racha actual</span><b class="flame" style="font-size:22px">${FLAME} ${hStreak(h)}</b></div>
-   <div class="stat"><span>Mejor racha</span><b>${hBest(h)} ${hBest(h)===1?'día':'días'}</b></div>
-   <div class="stat"><span>Este mes</span><b>${monthDone} ${monthDone===1?'día':'días'}</b></div>
-   <div class="stat"><span>Últimos 30 días</span><b>${Math.round(hRate(h)*100)}%</b></div>
-   <div class="stat"><span>Total cumplido</span><b>${Object.values(h.done).filter(Boolean).length}</b></div>
-   <div class="stat"><span>Próxima meta</span><b>${[3,7,14,21,30,60,100,365].find(n=>n>hStreak(h))||'∞'} días</b></div>
-  </div></div>
-  <div class="card"><h2>Editar</h2><div class="hstack"><input id="ename" value="${esc(h.name)}" maxlength="40" class="grow" style="flex:1;width:auto"><button class="btn ghost sm" id="erename">Guardar</button></div>
+  ${viewAnalysis(h)}
+  <details class="card hedit" ${editOpen===h.id?'open':''}><summary><h2>Editar hábito</h2></summary><div class="hstack"><input id="ename" value="${esc(h.name)}" maxlength="40" class="grow" style="flex:1;width:auto"><button class="btn ghost sm" id="erename">Guardar</button></div>
    <p class="mute" style="font-size:13px;font-weight:700;margin:14px 0 6px">Icono</p><div class="swatches">${Object.keys(ICONS).filter(k=>k!=='check').map(k=>`<button type="button" data-eic="${k}" class="${h.icon===k?'on':''}" style="background:${h.color}" aria-label="Icono">${ico(k)}</button>`).join('')}</div>
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Color</p><div class="swatches">${COLORS.map(c=>`<button type="button" data-ecol="${c}" class="${h.color===c?'on':''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
-   <p style="margin:14px 0 0"><button class="btn plain sm" id="edel" style="color:var(--bad)">${delArm===h.id?'Toca otra vez para borrar':'Borrar hábito'}</button></p></div>
+   <p style="margin:14px 0 0"><button class="btn plain sm" id="edel" style="color:var(--bad)">${delArm===h.id?'Toca otra vez para borrar':'Borrar hábito'}</button></p></details>
  </main>`;
 }
-let delArm=null;
+let delArm=null,editOpen=null;
+document.addEventListener('toggle',e=>{if(e.target.classList?.contains('hedit'))editOpen=e.target.open?openHabit:null},true);
 function buildICS(time){
  const [hh,mm]=time.split(':');const d=today().replace(/-/g,'');
  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Grizz//ES','BEGIN:VEVENT','UID:habitos-'+uid()+'@grizz','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+d+'T'+hh+mm+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:Marcar mis hábitos','DESCRIPTION:Abre Grizz Health y marca los hábitos de hoy. ¡No rompas la racha!','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Marcar mis hábitos','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');

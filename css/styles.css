@@ -344,3 +344,44 @@ nav.tabs a[hidden]{display:none}
 .nreal b{font:800 30px/1.05 var(--disp);color:var(--ink)}
 .nreal b.down{color:var(--good)}.nreal b.up{color:var(--bad)}
 .nreal::before{content:"Según la báscula";font:800 13px/1 var(--disp);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+/* Análisis del hábito */
+.stat small{display:block;font-size:12px;font-weight:600;margin-top:1px}
+.anbars,.anwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;text-align:center}
+.anwk{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:16px}
+.anb em{display:block;font:700 14px/1 var(--disp);font-style:normal;color:var(--mute);margin-bottom:6px}
+.anb-t{height:96px;background:var(--card2);border-radius:10px;display:flex;align-items:flex-end;overflow:hidden}
+.anwk .anb-t{height:64px;border-radius:8px}
+.anb-t i{display:block;width:100%;border-radius:10px 10px 0 0;transform-origin:bottom;animation:barup .6s cubic-bezier(.2,.8,.2,1) both}
+.anbars span,.anwk span{display:block;font-size:12px;font-weight:700;color:var(--mute);margin-top:6px}
+.anwk span{font-size:10px;white-space:nowrap}
+.anb.weak em,.anb.weak span{color:var(--bad)}
+.anb.best em,.anb.best span{color:var(--ink)}
+.anb.weak em,.anb.best em{font-size:16px}
+.anhl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.anhl>div{border-radius:16px;padding:12px 14px;background:var(--card2);border-left:4px solid var(--ink)}
+.anhl .weak{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card2))}
+.anhl span{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.anhl .weak span{color:var(--bad)}
+.anhl b{display:block;font:800 24px/1.05 var(--disp);text-transform:capitalize;margin-top:4px}
+.anhl em{font-style:normal;font-weight:700;font-size:14px;color:var(--mute)}
+.antr{display:flex;align-items:center;gap:12px}
+.antr span{display:block;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.antr b{font:800 34px/1 var(--disp)}
+.antr>div:first-child b{color:var(--mute)}
+.antr>svg{width:22px;height:22px;color:var(--mute);flex:none}
+.antag{margin-left:auto;text-align:right;font:800 18px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.03em;padding:8px 12px;border-radius:12px;background:var(--card2)}
+.antag small{font:700 13px/1 Inter,sans-serif;text-transform:none;letter-spacing:0;color:var(--mute)}
+.antr.t-down .antag{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card2))}
+.antr.t-up .antag{color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--card2))}
+.antip{display:flex;gap:14px;align-items:flex-start;background:color-mix(in srgb,var(--hc) 14%,var(--card));border-left:4px solid var(--hc)}
+.antip>svg{width:28px;height:28px;flex:none;color:var(--hc);margin-top:-2px}
+.antip h2{margin:0 0 6px}
+.antip p{margin:0;font-size:15px;line-height:1.45;font-weight:500}
+.hedit summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.hedit summary::-webkit-details-marker{display:none}
+.hedit summary h2{margin:0}
+.hedit summary::after{content:'';width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.hedit[open] summary::after{transform:rotate(-135deg)}
+.hedit[open] summary{margin-bottom:14px}
+@keyframes barup{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.anb-t i{animation:none}}
