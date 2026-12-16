@@ -387,7 +387,9 @@ nav.tabs a[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.anb-t i{animation:none}}
 /* Motivación: osezno, nunca dos seguidos, objetivo semanal, resumen del domingo y logros */
 .cub{display:block;width:72px;height:72px;flex:none;overflow:visible}
-.cub-off{filter:grayscale(1);opacity:.45}
+.cub{object-fit:contain}
+.cub-triste{filter:saturate(.55) brightness(.85)}
+.cub-dormido{filter:grayscale(1);opacity:.45}
 .ringcub{width:62px;height:62px;align-self:flex-end;margin-left:auto}
 .cubcard{display:flex;gap:14px;align-items:flex-start}
 .cubcard h2{margin:0 0 6px}
@@ -454,3 +456,8 @@ nav.tabs a[hidden]{display:none}
 .opt.on i::after{transform:translateX(16px);background:var(--accInk)}
 @media(prefers-reduced-motion:reduce){.cubcard.risk .cub,.cele,.cele-box,.cele-art .cub,.cele-art .medal{animation:none}}
 .medal b.sm{font-size:15px}.medal.big b.sm{font-size:22px}
+.cubcard .cub{width:84px;height:84px;margin:-6px -4px -8px -6px}
+.ringcub{width:76px;height:76px;margin:-8px -6px -8px auto}
+.cubhead .cub{width:92px;height:92px;margin:-8px 0}
+.cele-art{width:180px;height:150px}
+.cele-art .cub{width:150px;height:150px}
