@@ -385,3 +385,72 @@ nav.tabs a[hidden]{display:none}
 .hedit[open] summary{margin-bottom:14px}
 @keyframes barup{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.anb-t i{animation:none}}
+/* Motivación: osezno, nunca dos seguidos, objetivo semanal, resumen del domingo y logros */
+.cub{display:block;width:72px;height:72px;flex:none;overflow:visible}
+.cub-off{filter:grayscale(1);opacity:.45}
+.ringcub{width:62px;height:62px;align-self:flex-end;margin-left:auto}
+.cubcard{display:flex;gap:14px;align-items:flex-start}
+.cubcard h2{margin:0 0 6px}
+.cubcard p{margin:0;font-size:15px;line-height:1.45}
+.cubcard.risk{background:color-mix(in srgb,var(--acc) 13%,var(--card));border-left:4px solid var(--acc)}
+.cubcard.risk .cub{animation:cubnudge 2.4s ease-in-out infinite}
+@keyframes cubnudge{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-7deg)}84%{transform:rotate(6deg)}92%{transform:rotate(-3deg)}}
+.card.atrisk{position:relative;box-shadow:inset 0 0 0 2px var(--acc)}
+.risktag{position:absolute;top:-9px;right:16px;background:var(--acc);color:var(--accInk);font:800 13px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:99px}
+.wgoal{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;font-weight:700;color:var(--mute)}
+.wgoal b{font:800 17px/1 var(--disp);color:var(--ink);white-space:nowrap;min-width:38px;text-align:right}
+.wgoal.ok b{color:var(--acc)}
+.wsegs{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
+.wsegs i{height:10px;border-radius:99px;background:var(--line);display:block;transition:background-color .35s}
+.goalseg{display:inline-flex}
+.goalseg button{min-width:36px;padding:6px 0}
+.sunday{background:linear-gradient(160deg,color-mix(in srgb,var(--acc2) 22%,var(--card)) 0%,var(--card) 60%)}
+.cubhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.cubhead .cub{width:78px;height:78px}
+.cubhead h2{margin:0;font-size:28px}
+.kick{margin:0 0 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.sunstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.sunstats div{background:var(--card2);border-radius:14px;padding:10px 12px}
+.sunstats b{display:block;font:800 28px/1 var(--disp);white-space:nowrap}
+.sunstats b svg{width:.7em;height:.7em}
+.sunstats span{font-size:12px;font-weight:600;color:var(--mute)}
+.sunv{font:800 18px/1 var(--disp);color:var(--mute);white-space:nowrap}
+.sunv.ok{color:var(--acc)}
+.medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
+@media(min-width:480px){.medals{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.mcell{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.mcell>span:last-child{font-size:11.5px;font-weight:700;line-height:1.2;color:var(--ink)}
+.mcell:has(.medal:not(.on))>span:last-child{color:var(--mute)}
+.medal{position:relative;display:grid;place-items:center;width:54px;height:54px}
+.medal svg{position:absolute;inset:0;width:100%;height:100%}
+.medal .m-hex{fill:var(--card2);stroke:var(--line);stroke-width:2}
+.medal .m-in{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 3}
+.medal b{position:relative;font:800 18px/1 var(--disp);color:var(--mute)}
+.medal.on .m-hex{fill:var(--acc2);stroke:#17120f;stroke-width:2.5}
+.medal.on .m-in{fill:var(--acc);stroke:#17120f;stroke-width:2;stroke-dasharray:none}
+.medal.on b{color:#17120f}
+.medal.big{width:76px;height:76px}
+.medal.big b{font-size:26px}
+.cele{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,#000 62%,transparent);animation:fadein .25s ease both}
+.cele-box{background:var(--card);border-radius:26px;padding:26px 22px 22px;text-align:center;max-width:340px;width:100%;animation:celepop .5s cubic-bezier(.2,1.4,.4,1) both}
+.cele-art{position:relative;width:150px;height:130px;margin:0 auto 6px}
+.cele-art .cub{width:120px;height:120px;position:absolute;left:0;top:0;animation:cubhop 1.4s ease-in-out .3s 2}
+.cele-art .medal{position:absolute;right:0;bottom:0;animation:medalspin .8s cubic-bezier(.2,1.2,.4,1) .2s both}
+.cele-k{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--acc)}
+.cele h2{font:800 34px/1 var(--disp);text-transform:uppercase;margin:6px 0 8px}
+.cele p{margin:0 0 14px}
+.cele .btn{width:100%}
+@keyframes fadein{from{opacity:0}}
+@keyframes celepop{from{opacity:0;transform:scale(.85) translateY(20px)}}
+@keyframes cubhop{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) rotate(-4deg)}55%{transform:translateY(0)}}
+@keyframes medalspin{from{opacity:0;transform:scale(.3) rotate(-40deg)}}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;background:var(--card2);border-radius:14px;padding:12px 14px;margin-top:8px}
+.opt:first-of-type{margin-top:0}
+.opt b{display:block;font-size:15px}
+.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
+.opt i{flex:none;width:40px;height:24px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+.opt i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.opt.on i{background:var(--acc)}
+.opt.on i::after{transform:translateX(16px);background:var(--accInk)}
+@media(prefers-reduced-motion:reduce){.cubcard.risk .cub,.cele,.cele-box,.cele-art .cub,.cele-art .medal{animation:none}}
+.medal b.sm{font-size:15px}.medal.big b.sm{font-size:22px}
