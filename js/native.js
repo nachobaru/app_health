@@ -64,6 +64,7 @@ const LN = () => P('LocalNotifications');
 const CHANNEL = 'habitos';
 const BASE_ID = 1000;   // ids 1000–1029: un aviso por día durante 30 días
 const DAYS = 30;
+const AFT_ID = 1030;    // ids 1030–1059: avisos de la tarde (día débil, nunca dos seguidos)
 const OFF = 'salud.reminderOff';
 
 export const remindersOff = () => { try { return localStorage.getItem(OFF) === '1'; } catch { return false; } };
@@ -105,21 +106,23 @@ export async function openExactAlarmSettings() {
 
 async function cancelReminders() {
   const { notifications } = await LN().getPending();
-  const mine = notifications.filter(n => n.id >= BASE_ID && n.id < BASE_ID + DAYS);
+  const mine = notifications.filter(n => n.id >= BASE_ID && n.id < AFT_ID + DAYS);
   if (mine.length) await LN().cancel({ notifications: mine.map(n => ({ id: n.id })) });
 }
 
 // Programa un aviso por día a la hora elegida para los próximos 30 días.
 // El de hoy dice cuántos hábitos quedan y no se programa si ya están todos.
+// Los domingos invita a ver el resumen de la semana.
+// aft = { time: 'HH:MM', days: [{ i, title, body }] }: avisos extra de la tarde (i = días desde hoy).
 // Se vuelve a calcular cada vez que se abre la app o cambian los hábitos.
 let busy = Promise.resolve();
-export function scheduleReminders(habits, time, todayKey) {
+export function scheduleReminders(habits, time, todayKey, aft) {
   if (!isNative) return Promise.resolve();
-  busy = busy.then(() => doSchedule(habits, time, todayKey)).catch(() => {});
+  busy = busy.then(() => doSchedule(habits, time, todayKey, aft)).catch(() => {});
   return busy;
 }
 
-async function doSchedule(habits, time, todayKey) {
+async function doSchedule(habits, time, todayKey, aft) {
   const perm = await LN().checkPermissions();
   await cancelReminders();
   if (perm.display !== 'granted' || remindersOff() || !habits.length) return;
@@ -133,13 +136,24 @@ async function doSchedule(habits, time, todayKey) {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0, 0);
     if (at <= now) continue;
     let body;
+    const sunday = at.getDay() === 0;
     if (i === 0) {
-      if (!pendingToday) continue;
-      body = pendingToday === 1 ? 'Te queda 1 hábito por marcar hoy. ¡No rompas la racha!' : `Te quedan ${pendingToday} hábitos por marcar hoy. ¡No rompas la racha!`;
+      if (!pendingToday && !sunday) continue;
+      body = !pendingToday ? 'Semana cerrada. Abre Grizz y mira tu resumen de la semana.'
+        : (pendingToday === 1 ? 'Te queda 1 hábito por marcar hoy.' : `Te quedan ${pendingToday} hábitos por marcar hoy.`) + (sunday ? ' Ciérralo y mira tu resumen de la semana.' : ' ¡No rompas la racha!');
+    } else if (sunday) {
+      body = 'Domingo: marca tus hábitos y mira tu resumen de la semana.';
     } else {
       body = total === 1 ? 'Marca tu hábito de hoy y sigue sumando racha.' : `Tienes ${total} hábitos para hoy. Márcalos y sigue sumando racha.`;
     }
     list.push({ id: BASE_ID + i, title: 'Grizz · Hábitos', body, channelId: CHANNEL, schedule: { at, allowWhileIdle: true }, extra: { tab: 'habitos' } });
+  }
+  const [ah, am] = (aft?.time || '18:00').split(':').map(Number);
+  for (const d of aft?.days || []) {
+    if (d.i < 0 || d.i >= DAYS) continue;
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d.i, ah, am, 0, 0);
+    if (at <= now) continue;
+    list.push({ id: AFT_ID + d.i, title: d.title || 'Grizz · Hábitos', body: d.body, channelId: CHANNEL, schedule: { at, allowWhileIdle: true }, extra: { tab: 'habitos' } });
   }
   if (list.length) await LN().schedule({ notifications: list });
 }
