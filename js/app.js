@@ -1,7 +1,7 @@
 import {TIMED} from './timed.js';
 import * as store from './store.js';
 import * as native from './native.js';
-import {pressScene,pressTap,cubHero,cubTap,cubTrack,cubTimer,cubDone,cubParty} from './cub.js';
+import {pressScene,pressTap,sceneBtn,sceneTap,cubTrack,cubTimer,cubDone,cubParty} from './cub.js';
 import {showTour,tourSeen,tourOpen} from './tour.js';
 import {cub} from './cub.js';
 import {MUSCLES,works,levels,bodyMap,muscleAt} from './body.js';
@@ -76,6 +76,11 @@ function wStats(arr){
  return{last,first,min:Math.min(...vals),max:Math.max(...vals),minD:arr[vals.indexOf(Math.min(...vals))].d,maxD:arr[vals.indexOf(Math.max(...vals))].d,a7,p7,week:a7!=null&&p7!=null?a7-p7:null,total:last.v-first.v,slope,streak,bmi:h?last.v/(h*h):null,count:arr.length};
 }
 function bmiLabel(b){return b<18.5?'bajo peso':b<25?'normal':b<30?'sobrepeso':'obesidad'}
+// Si la media de la semana va hacia el objetivo (o ya está ahí), chocan las zarpas.
+function pesoScene(st,g){
+ const left=g&&st?st.last.v-g:null,ok=left!=null&&(Math.abs(left)<.3||(st.week&&Math.sign(st.week)===-Math.sign(left)));
+ return ok?sceneBtn('choca','Vas hacia tu objetivo: los osos chocan las zarpas'):sceneBtn('bascula','El osezno se pesa y el oso mira la báscula');
+}
 function viewPeso(){
  const arr=wSeries(),st=wStats(arr),t=today(),g=S.weight.goal;
  const todayV=S.weight.entries[t];
@@ -83,7 +88,7 @@ function viewPeso(){
  if(g&&st){const start=st.first.v,done=start===g?100:Math.max(0,Math.min(100,(start-st.last.v)/(start-g)*100));const left=st.last.v-g;
   goalHtml=`<div class="card"><h2>Objetivo <span class="sub">${fmt(g)} kg</span></h2><div class="prog"><i style="width:${done.toFixed(0)}%"></i></div><div class="hstack"><b>${done.toFixed(0)}%</b><span class="mute grow">del camino desde ${fmt(start)} kg</span><span class="mute">${Math.abs(left)<.05?'¡Conseguido!':'Faltan '+fmt(Math.abs(left))+' kg'}</span></div>${st.slope&&Math.sign(st.slope)===Math.sign(g-st.last.v)&&Math.abs(left)>=.05?`<p class="mute" style="margin:8px 0 0;font-size:14px">A tu ritmo actual (${sgn(st.slope,2)} kg/sem) llegarías hacia el ${(()=>{const d=parse(t);d.setDate(d.getDate()+Math.round(Math.abs(left/st.slope)*7));return d.getDate()+' '+MESC[d.getMonth()]+' '+d.getFullYear()})()}.</p>`:''}</div>`}
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Peso</h1><p class="sync">${syncLine()}</p></div>
-  <div style="text-align:right"><div class="big">${st?fmt(st.last.v):'–'}<small>kg</small></div><p style="margin:2px 0 0">${st?(st.week!=null?sgn(st.week)+' kg esta semana':'último registro'):'Sin registros aún'}</p></div></div></div></header>
+  <div style="text-align:right"><div class="big">${st?fmt(st.last.v):'–'}<small>kg</small></div><p style="margin:2px 0 0">${st?(st.week!=null?sgn(st.week)+' kg esta semana':'último registro'):'Sin registros aún'}</p></div></div>${pesoScene(st,g)}</div></header>
  <main class="wrap lift">
   <div class="card"><h2>${todayV!=null?'Hoy ya has registrado':'Registrar peso de hoy'}</h2>
    <form id="wform" class="wform"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" value="${todayV??(st?st.last.v:'')}" required>
@@ -351,7 +356,7 @@ function viewHabitos(){
  const phrase=D.full?'¡Día completo! Así se hace.':D.rest?'Hoy puedes descansar.':H.length&&!D.pend?'Día cerrado. Mañana, revancha.':PHRASES[new Date().getDate()%PHRASES.length];
  if(openHabit){const h=H.find(x=>x.id===openHabit);if(h)return viewHabit(h);openHabit=null}
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
-  <div style="text-align:right"><div class="big">${D.done}<small>/ ${D.total}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div></div></header>
+  <div style="text-align:right"><div class="big">${D.done}<small>/ ${D.total}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div>${D.full?sceneBtn('medalla','Día completo: el oso le pone una medalla al osezno'):sceneBtn('correr','Los dos osos corren, más rápido cuanto más larga es tu racha','schero',Math.max(.34,.6-.015*bs.n))}</div></header>
  <main class="wrap lift">
   ${H.length?`<div class="card"><div class="ring-row">${ringSvg(D.p,'var(--acc2)')}<div class="grow"><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bs.n}</span> ${bs.u} es tu mejor racha activa</div></div>${cub(D.full?'feliz':H.some(hAtRisk)?'animo':!D.pend&&!D.rest?'triste':'feliz','cub ringcub')}</div></div>
   ${viewRisk()}${viewSunday()}
@@ -588,10 +593,28 @@ let editing=null;
 const totalSecs=p=>p.prep+p.sets*(p.rounds*p.work+(p.rounds-1)*p.rest)+(p.sets-1)*p.setRest;
 const mmss=s=>Math.floor(s/60)+':'+pad(Math.round(s%60));
 // Training tiene tres apartados: Entrenar (empezar algo), Progreso (historial y récords) y Ejercicios (catálogo).
-const TRTABS=[['do','Entrenar','flexiones'],['prog','Progreso','trota'],['ex','Ejercicios','calienta']];
+const TRTABS=[['do','Entrenar'],['prog','Progreso'],['ex','Ejercicios']];
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>';
 const trSeg=()=>`<div class="seg trseg">${TRTABS.map(([k,l])=>`<button data-tm="${k}" class="${trMode===k?'on':''}" aria-pressed="${trMode===k}">${l}</button>`).join('')}</div>`;
+// Escena de Entrenar: lo de fuera de hoy, la cama si hace días que no se entrena, los
+// estiramientos si hoy ya está hecho o toca descansar y, si no, la rutina que viene.
+const CATSCENE={9:'sentadilla',14:'sentadilla',12:'dominadas',8:'curl',10:'plancha',15:'saco'};
+const SCTXT={spinning:'El osezno pedalea y el oso le marca el ritmo',cama:'El oso saca al osezno de la cama',estirar:'Los dos osos estiran en sus esterillas',sentadilla:'El osezno hace sentadillas con el oso',dominadas:'El osezno hace dominadas y el oso le anima',curl:'El osezno levanta mancuernas con el oso',plancha:'El osezno aguanta la plancha y el oso cronometra',saco:'El osezno golpea el saco que sujeta el oso',correr:'Los dos osos corren'};
+function routineScene(ex){
+ const n={};for(const e of ex||[]){const c=exInfo(e.x)?.c;if(c)n[c]=(n[c]||0)+(+e.sets||e.sets?.length||1)}
+ const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];return top?CATSCENE[top[0]]:null;
+}
+function trainScene(){
+ const t=today(),h=trainHabit(),A=allTrain(),last=A.at(-1)?.date,ext=S.training.log.filter(e=>e.date===t&&e.kind==='ext').at(-1);
+ const k=S.training.live?routineScene(S.training.live.ex)
+  :ext?({bici:'spinning',correr:'correr'}[actIco(ext)]||'estirar')
+  :trainedOn(t)?'estirar'
+  :last&&diffDays(last,t)>=5?'cama'
+  :h&&flex(h)&&!hDue(h)?'estirar'
+  :routineScene(nextRoutine()?.ex);
+ return k?sceneBtn(k,SCTXT[k],'pressbox'):pressScene();
+}
 function viewTraining(){
  loadCat();
  if(gv==='session'&&S.training.live)return viewSession();
@@ -604,12 +627,12 @@ function viewTraining(){
  const h=trainHabit(),ws=weekStart(),week=allTrain().filter(s=>s.date>=ws).length,w=h&&trainWeek(h);
  const big=w?`<div class="big">${w.d}<small>de ${w.g} ${w.g===1?'día':'días'}</small></div><p style="margin:2px 0 0">${w.d>=w.g?'¡Meta cumplida!':w.g-w.d===1?'Te queda 1':`Te quedan ${w.g-w.d}`}</p>`
   :`<div class="big">${week}<small>${week===1?'entreno':'entrenos'}</small></div><p style="margin:2px 0 0">esta semana</p>`;
- // Entrenar lleva la escena de press banca; los otros apartados, al osezno en la cabecera.
+ // Entrenar lleva la escena del día; Progreso, el espejo, y Ejercicios, la pizarra.
  if(trMode==='do'){const[n,m]=w?[`${w.d}<small>de ${w.g} ${w.g===1?'día':'días'}</small>`,w.d>=w.g?'¡Meta cumplida!':w.g-w.d===1?'Te queda 1':`Te quedan ${w.g-w.d}`]:[`${week}<small>${week===1?'entreno':'entrenos'}</small>`,''];
-  return `<header class="hero"><div class="wrap">${GEAR}<h1 class="vh">Training</h1><div class="presshead"><div><p>Esta semana</p><div class="big">${n}</div></div>${m?`<p class="prpill">${m}</p>`:''}</div>${pressScene()}</div></header>
+  return `<header class="hero"><div class="wrap">${GEAR}<h1 class="vh">Training</h1><div class="presshead"><div><p>Esta semana</p><div class="big">${n}</div></div>${m?`<p class="prpill">${m}</p>`:''}</div>${trainScene()}</div></header>
  <main class="wrap lift">${trSeg()}${viewTrDo()}</main>`}
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>${w?'Esta semana':'Training'}</p>${cubHero(TRTABS.find(m=>m[0]===trMode)[2],week)}</div>
-  <div style="text-align:right">${big}</div></div></div></header>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>${w?'Esta semana':'Training'}</p></div>
+  <div style="text-align:right">${big}</div></div>${trMode==='prog'?sceneBtn('espejo','El osezno se mira al espejo y se ve como el oso adulto'):sceneBtn('pizarra','El oso le explica un ejercicio al osezno en la pizarra')}</div></header>
  <main class="wrap lift">${trSeg()}${trMode==='prog'?viewTrProg():trMode==='ex'?viewTrEx():viewTrDo()}</main>`;
 }
 const ago=d=>{const n=diffDays(d,today());return n<=0?'hoy':n===1?'ayer':n<30?`hace ${n} días`:dmy(d)};
@@ -688,7 +711,7 @@ function tick(){
  if(T.run){T.left-=(now-T.last)/1000;
   const sec=Math.ceil(T.left);if(sec<=3&&sec>0&&T.lastBeep!==sec){T.lastBeep=sec;beep(880,.1)}
   if(T.left<=0){T.i++;T.lastBeep=null;if(T.i>=T.ph.length){const p=T.p;finishTimer();if(p.rounds){$('.toast')?.classList.remove('show');cubParty(p.name,`${p.sets*p.rounds} rondas · ${mmss(totalSecs(p))} de trabajo`)}return}T.left+=T.ph[T.i].s;beep(T.ph[T.i].k==='work'?1320:520,.35,.35)}}
- T.last=now;drawTimer();cubTimer($('#timer'),T.ph[T.i].k,T.run);T.raf=requestAnimationFrame(tick);
+ T.last=now;drawTimer();cubTimer($('#timer'),T.ph[T.i].k,T.run,!!T.hold);T.raf=requestAnimationFrame(tick);
 }
 const SKIP_ICO='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg>';
 function drawTimer(){
@@ -822,7 +845,7 @@ function viewSession(){
 function viewSessionDetail(ss){
  const vol=sessVol(ss),time=sessTime(ss),reps=ss.ex.reduce((a,e)=>a+(e.t?[]:e.sets).reduce((b,s)=>b+(num(s.reps)||0),0),0);
  const fresh=gv.fresh;
- return subHero(ss.name,`${parse(ss.date).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}`,`<div><div class="big">${dur(ss)}<small>min</small></div>${fresh?'<p style="margin:2px 0 0">¡Entreno completado!</p>':''}</div>`,gv.habit?'‹ Hábito':gv.from?'‹ Volver':undefined)+(fresh?cubDone(`${sessSets(ss)} ${sessSets(ss)===1?'serie':'series'} en ${dur(ss)} min. Ahora come, bebe y descansa, que también cuenta.`):'')+`
+ return subHero(ss.name,`${parse(ss.date).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}`,`<div><div class="big">${dur(ss)}<small>min</small></div>${fresh?'<p style="margin:2px 0 0">¡Entreno completado!</p>':''}</div>`,gv.habit?'‹ Hábito':gv.from?'‹ Volver':undefined)+(fresh?cubDone(`${sessSets(ss)} ${sessSets(ss)===1?'serie':'series'} en ${dur(ss)} min. Ahora come, bebe y descansa, que también cuenta.`,ss.ex.some(e=>prog.beaten(S.training.sessions,ss,e.x,e.t).length)):'')+`
  <main class="wrap lift">
   <div class="card"><div class="stats"><div class="stat"><span>Series</span><b>${sessSets(ss)}</b></div>${reps||!time?`<div class="stat"><span>Repeticiones</span><b>${reps}</b></div><div class="stat"><span>Volumen</span><b>${kgf(Math.round(vol))}</b><span>kg levantados</span></div>`:''}${time?`<div class="stat"><span>Tiempo</span><b>${secTxt(time)}</b><span>en ejercicios de tiempo</span></div>`:''}</div></div>
   ${ss.ex.map(e=>`<div class="card"><div class="exhead">${thumb(e.x)}<button class="exname" data-info="${e.x}">${esc(exName(e))}</button></div>${recordChips(ss,e)}
@@ -1195,7 +1218,7 @@ function viewNutri(){
  const d=nDay(),t=today(),g=nGoal(),tot=dayTot(d),left=Math.round(g.kcal-tot.k),D=S.nutrition.days[d]||{},Y=S.nutrition.days[addDays(d,-1)]||{};
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Nutrición</h1>
    <div class="dnav"><button data-nd="-1" aria-label="Día anterior">‹</button><b>${dayLabel(d)}</b><button data-nd="1" aria-label="Día siguiente" ${d>=t?'disabled':''}>›</button></div></div>
-  <div style="text-align:right"><div class="big">${Math.abs(left)}<small>kcal</small></div><p style="margin:2px 0 0">${left>=0?'te quedan':'por encima del objetivo'}</p></div></div></div></header>
+  <div style="text-align:right"><div class="big">${Math.abs(left)}<small>kcal</small></div><p style="margin:2px 0 0">${left>=0?'te quedan':'por encima del objetivo'}</p></div></div>${sceneBtn('salmon','El oso cocina salmón y el osezno espera con el plato')}</div></header>
  <main class="wrap lift">${nSeg()}
   <div class="card"><div class="nsum">${kcalRing(tot.k,g.kcal)}<div class="macs">${MAC.map(([k,l,col])=>{const v=tot[k],gg=g[k]||0,pc=gg?Math.min(100,v/gg*100):0;
    return `<div class="mac"><div class="hstack"><b class="grow">${l}</b><span><b>${Math.round(v)}</b><span class="mute"> / ${gg} g</span></span></div><div class="prog"><i style="width:${pc.toFixed(0)}%;background:${v>gg*1.1&&gg?'var(--bad)':col}"></i></div></div>`}).join('')}</div></div>
@@ -1489,6 +1512,11 @@ function download(name,text,type){const url=URL.createObjectURL(new Blob([text],
 
 // ---------- inicio ----------
 function greeting(){const h=new Date().getHours();return h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}
+// De noche duermen juntos, por la mañana salen de la cueva y el resto del día corren.
+function inicioScene(){
+ const h=new Date().getHours();
+ return h<6||h>=21?sceneBtn('noche','El oso y el osezno duermen juntos'):h<14?sceneBtn('manana','Los osos salen de la cueva y se estiran'):sceneBtn('correr','Los dos osos corren');
+}
 function spark(arr){
  if(arr.length<2)return '';const W=300,H=70,vs=arr.map(p=>p.v),lo=Math.min(...vs)-.3,hi=Math.max(...vs)+.3;
  const pts=arr.map((p,i)=>[i/(arr.length-1)*W,(hi-p.v)/(hi-lo)*(H-8)+4]);const l=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');
@@ -1499,7 +1527,7 @@ function viewInicio(){
  const todayV=S.weight.entries[t],last30=arr.filter(x=>x.d>=addDays(t,-29));
  const best=topStreak(H);
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
-  <div><div class="hello">${greeting()}</div><p>${(()=>{const pend=D.pend;return D.full?'Día completo':D.rest?'Hoy puedes descansar':H.length&&!pend?'Día cerrado':H.length?`${pend} ${pend===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'})()}</p></div></div></div></header>
+  <div><div class="hello">${greeting()}</div><p>${(()=>{const pend=D.pend;return D.full?'Día completo':D.rest?'Hoy puedes descansar':H.length&&!pend?'Día cerrado':H.length?`${pend} ${pend===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'})()}</p></div></div>${inicioScene()}</div></header>
  <main class="wrap lift">
   ${tabOn('peso')||tabOn('habitos')?`<div class="duo ${tabOn('peso')&&tabOn('habitos')?'':'solo'}">${tabOn('peso')?`
    <a class="card tile" href="#peso"><div class="tlabel">Peso</div><div class="tnum2">${st?fmt(st.last.v):'–'}<small>kg</small></div>
@@ -1681,7 +1709,7 @@ document.addEventListener('click',async e=>{
  if(trainClick(b,d))return;
  if(gymClick(b,d))return;
  if(d.press){pressTap(b);return}
- if(d.cubtap!=null){toast(cubTap(b));return}
+ if(d.osc){sceneTap(b);return}
  if(b.id==='gear'){openSheet();return}
  if(b.id==='fab'){openHabitSheet();return}
  if(d.pal){setPalette(d.pal);return}
