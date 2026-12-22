@@ -5,6 +5,7 @@ App personal de salud, pensada para el móvil e instalable en la pantalla de ini
 - **Peso**: registro diario, gráfica con media de 7 días, cambio semanal, tendencia (kg/semana), mínimo y máximo, IMC y objetivo con fecha estimada.
 - **Hábitos**: crea hábitos, márcalos cada día, calendario mensual con días cumplidos y fallados, rachas, hitos y recordatorio diario (archivo de calendario `.ics`). Objetivo semanal por hábito (p. ej. 5 de 7 días) con barra de la semana, modo *nunca dos seguidos*, aviso extra la tarde del día que más fallas (Android), resumen del domingo y logros con el osezno de Grizz.
 - **Training → Musculación**: rutinas con ejercicios, series, repeticiones y descanso; modo sesión que registra kilos y repeticiones por serie (rellenado con lo de la última vez), temporizador de descanso entre series e historial en calendario. Catálogo de ~580 ejercicios en español de [wger](https://wger.de) (CC-BY-SA) en `data/exercises.json`, que se actualiza con el workflow *Catálogo de ejercicios (wger)*, más ejercicios propios.
+  Para añadir un ejercicio tocas el músculo en un dibujo del cuerpo (frente y espalda, `js/body.js`) y sale lo que lo trabaja, con filtro por material. En pleno entreno, *Cambiar ejercicio* propone alternativas para los mismos músculos sin tocar la rutina.
 - **Training → TABATA**: temporizador TABATA con rutinas guardadas (preparación, trabajo, descanso, rondas, series y descanso entre series), pitidos y pantalla siempre encendida.
 
 - **Nutrición**: contador de calorías con diario por comidas (desayuno, comida, merienda, cena y snacks), anillo de kcal restantes y barras de proteína, carbohidratos y grasa. Objetivo calculado con Mifflin-St Jeor (peso, altura, edad, sexo, actividad y objetivo) o puesto a mano. Busca productos en [Open Food Facts](https://world.openfoodfacts.org) (ODbL), escanea el código de barras (en Android con el escáner de Google ML Kit; en la web con la cámara si el navegador tiene `BarcodeDetector`, o escribiendo el código), 136 alimentos básicos en `data/foods.json` (valores medios orientativos), alimentos y recetas propios, recientes, frecuentes y "repetir lo de ayer". Pestaña *Historial* con la semana contra el objetivo, el balance frente a tu gasto estimado y un calendario con las kcal de cada día.
@@ -51,6 +52,7 @@ index.html            estructura y barra de pestañas
 css/styles.css        estilos
 js/app.js             vistas: peso, hábitos, training, nutrición
 js/store.js           capa de datos (localStorage + Supabase)
+js/body.js            cuerpo muscular tocable y sus músculos
 js/config.js          URL y clave pública de Supabase
 descargar/            página de descarga de la app Android
 js/native.js          funciones de la app Android (notificaciones, login)

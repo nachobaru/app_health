@@ -2,6 +2,7 @@ import * as store from './store.js';
 import * as native from './native.js';
 import {showTour,tourSeen,tourOpen} from './tour.js';
 import {cub} from './cub.js';
+import {MUSCLES,EXTRA_MUSCLES,works,levels,bodyMap,muscleAt} from './body.js';
 
 // ---------- utilidades ----------
 const $=s=>document.querySelector(s);
@@ -484,7 +485,7 @@ const TPL={
 function loadCat(){
  if(CAT)return Promise.resolve(CAT);
  return catP||(catP=fetch('data/exercises.json').then(r=>r.ok?r.json():Promise.reject()).catch(()=>null).then(j=>{
-  CAT=j&&j.ex?j:{ex:[],muscles:{},cats:{},equip:{},imgBase:''};CAT.by={};for(const e of CAT.ex)CAT.by['w'+e.id]=e;
+  CAT=j&&j.ex?j:{ex:[],muscles:{},cats:{},equip:{},imgBase:''};Object.assign(CAT.muscles,EXTRA_MUSCLES);CAT.by={};for(const e of CAT.ex)CAT.by['w'+e.id]=e;
   if(tab==='training'&&!T)render();return CAT}));
 }
 const CATS_ES={10:'Abdomen',8:'Brazos',12:'Espalda',14:'Gemelos',15:'Cardio',11:'Pecho',9:'Piernas',13:'Hombros'};
@@ -572,7 +573,7 @@ function viewSession(){
      <label><input data-sk="${i}:${j}" inputmode="decimal" value="${esc(s.kg)}" placeholder="–" aria-label="Kilos serie ${j+1}"><small>kg</small></label>
      <label><input data-sr="${i}:${j}" inputmode="numeric" value="${esc(s.reps)}" placeholder="–" aria-label="Repeticiones serie ${j+1}"><small>reps</small></label>
      <button class="check" data-sdone="${i}:${j}" aria-label="Serie hecha">${ico('check',3)}</button></div>`).join('')}</div>
-   <div class="hstack" style="margin-top:10px"><button class="btn plain sm" data-sadd="${i}">+ Serie</button>${e.sets.length>1&&!e.sets.at(-1).done?`<button class="btn plain sm" data-srm="${i}">− Serie</button>`:''}${e.sets.some(s=>s.done)?'':`<button class="btn plain sm" data-sexrm="${i}" style="margin-left:auto">Quitar ejercicio</button>`}</div></div>`}).join('')}
+   <div class="hstack" style="margin-top:10px"><button class="btn plain sm" data-sadd="${i}">+ Serie</button>${e.sets.length>1&&!e.sets.at(-1).done?`<button class="btn plain sm" data-srm="${i}">− Serie</button>`:''}${e.sets.some(s=>s.done)?'':`<button class="btn plain sm" data-sexrm="${i}">Quitar</button>`}${fin?'':`<button class="btn plain sm" data-swap="${i}" style="flex:1;white-space:nowrap">Cambiar ejercicio</button>`}</div></div>`}).join('')}
   <div class="hstack" style="margin-bottom:12px"><button class="btn plain" data-pick="session">+ Añadir ejercicio</button></div>
   <div class="card"><button class="btn" id="sfinish" style="width:100%">Terminar entreno</button>
    <p style="margin:12px 0 0;text-align:center"><button class="btn plain sm" id="sdiscard" style="color:var(--bad)">${delArm==='live'?'Toca otra vez para descartarlo':'Descartar entreno'}</button></p></div>
@@ -591,29 +592,82 @@ function viewSessionDetail(ss){
 }
 
 // selector de ejercicios (hoja inferior)
-let pickFor=null,pickCat=0,pickQ='';
+// pickFor: 'routine' | 'session' | {swap:i} (cambiar el ejercicio i del entreno en curso)
+let pickFor=null,pickCat=0,pickQ='',pickView='body',pickMus=null,pickEq=0;
+const pickSwap=()=>pickFor?.swap!=null?S.training.live?.ex[pickFor.swap]:null;
+const pickList=()=>(pickFor==='routine'?S.training.routines.find(r=>r.id===gv?.id):S.training.live)?.ex||[];
 function openPicker(target){
- pickFor=target;pickQ='';pickCat=0;
+ pickFor=target;pickQ='';pickCat=0;pickMus=null;pickEq=0;
+ const sw=pickSwap();
  const el=document.createElement('div');el.className='sheet';el.id='sheet';
- el.innerHTML=`<div class="picker"><div class="hstack" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0;font:800 24px/1 var(--disp);text-transform:uppercase">Añadir ejercicio</h2><button class="x" id="sclose" aria-label="Cerrar">×</button></div>
+ el.innerHTML=`<div class="picker"><div class="hstack" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0;font:800 24px/1 var(--disp);text-transform:uppercase">${sw?'Cambiar ejercicio':'Añadir ejercicio'}</h2><button class="x" id="sclose" aria-label="Cerrar">×</button></div>
+  ${sw?`<p class="swfrom">En lugar de <b>${esc(exName(sw))}</b>${sw.sets.some(s=>s.done)?'. Las series que ya has hecho se guardan.':''}</p>`:`<div class="seg pview">${[['body','Cuerpo'],['list','Lista']].map(([k,l])=>`<button class="${pickView===k?'on':''}" data-pview="${k}">${l}</button>`).join('')}</div>`}
   <input id="pq" type="search" placeholder="Buscar: press, sentadilla, remo…" autocomplete="off">
   <div class="chips pcats" id="pcats">${[[0,'Todos'],...Object.entries(CATS_ES),['c','Propios']].map(([k,l])=>`<button class="chip ${String(pickCat)===String(k)?'on':''}" data-pcat="${k}">${l}</button>`).join('')}</div>
+  <div id="pbody"></div>
+  <div class="chips pcats" id="peq"></div>
   <ul class="list plist" id="plist"></ul>
   <details class="pcustom"><summary>Crear ejercicio propio</summary><form id="cform" class="hstack" style="margin-top:10px"><input id="cname" maxlength="40" placeholder="Nombre del ejercicio" required style="flex:1;width:auto"><select id="ccat" style="width:auto">${Object.entries(CATS_ES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn" type="submit">Crear</button></form></details>
   <p class="mute" style="font-size:12px;margin:12px 0 0">Catálogo e imágenes de <a href="https://wger.de" target="_blank" rel="noopener" style="color:inherit">wger.de</a> (CC-BY-SA 4.0).</p></div>`;
  document.body.appendChild(el);loadCat().then(drawPicker);
 }
+const pickPool=()=>[...S.training.custom.map(c=>({...c,x:c.id,own:1})),...(CAT?.ex||[]).map(e=>({...e,x:'w'+e.id}))];
+// Parecido entre dos ejercicios por músculos (0 = ninguno en común). Sin músculos, misma categoría.
+function alike(a,b){
+ const A=levels(a),B=levels(b),ks=new Set([...Object.keys(A),...Object.keys(B)]);
+ const main=Object.keys(A).filter(k=>A[k]===2);
+ if(!main.length)return a.c===b.c?.1:0;
+ if(!Object.keys(B).length)return a.c===b.c?.05:0;
+ if(!main.some(k=>B[k]===2))return 0;
+ let lo=0,hi=0;for(const k of ks){lo+=Math.min(A[k]||0,B[k]||0);hi+=Math.max(A[k]||0,B[k]||0)}
+ return lo/hi+(a.c===b.c?.15:0);
+}
 function drawPicker(){
  const ul=$('#plist');if(!ul)return;
- const q=fold(pickQ.trim()),words=q.split(/\s+/).filter(Boolean);
- const pool=[...S.training.custom.map(c=>({...c,x:c.id,own:1})),...(CAT?.ex||[]).map(e=>({...e,x:'w'+e.id}))];
- const res=pool.filter(e=>(pickCat==='c'?e.own:!pickCat||String(e.c)===String(pickCat))&&words.every(w=>fold(e.n).includes(w)))
-  .sort((a,b)=>(b.own||0)-(a.own||0)||(!!b.i)-(!!a.i)||(q?fold(a.n).indexOf(words[0])-fold(b.n).indexOf(words[0]):0));
- const added=new Set((pickFor==='session'?S.training.live?.ex:S.training.routines.find(r=>r.id===gv?.id)?.ex||[])?.map(e=>e.x)||[]);
- ul.innerHTML=res.slice(0,80).map(e=>`<li><button class="prow" data-padd="${e.x}">${thumb(e.x,48)}<span class="grow"><b>${esc(e.n)}</b><br><span class="mute" style="font-size:13px">${esc([CATS_ES[e.c],...(e.m||[]).map(m=>CAT?.muscles?.[m])].filter(Boolean).join(' · '))}${e.own?' · propio':''}</span></span><span class="padd ${added.has(e.x)?'on':''}">${added.has(e.x)?'✓':'+'}</span></button></li>`).join('')
-  ||`<li class="mute" style="justify-content:center;padding:20px">${CAT?'Nada por aquí. Crea tu propio ejercicio abajo.':'Cargando catálogo…'}</li>`;
+ const q=fold(pickQ.trim()),words=q.split(/\s+/).filter(Boolean),sw=pickSwap(),body=!sw&&pickView==='body';
+ const onBody=body&&!pickMus&&!words.length;                       // eligiendo músculo: aún no hay lista
+ $('#pcats').hidden=body||!!sw;
+ const list=pickList(),pb=$('#pbody');
+ if(onBody){
+  const lv={};for(const it of list){const e=exInfo(it.x);if(e)for(const k in MUSCLES)if(works(e,k)===2)lv[k]=1}
+  pb.innerHTML=`${bodyMap(lv,true)}<p class="bhint">Toca un músculo para ver sus ejercicios.${Object.keys(lv).length?` <span><i></i>Ya en ${pickFor==='session'?'este entreno':'esta rutina'}</span>`:''}</p>
+   <div class="chips bnames">${Object.entries(MUSCLES).map(([k,m])=>`<button class="chip" data-pmus="${k}">${m.n}</button>`).join('')}</div>`;
+ }
+ let res=[];
+ if(!onBody){
+  res=pickPool().filter(e=>words.every(w=>fold(e.n).includes(w)));
+  if(sw){
+   const from=exInfo(sw.x)||{n:sw.n},used=new Set(list.map(e=>e.x));
+   res=res.filter(e=>!used.has(e.x)).map(e=>({...e,s:alike(from,e)})).filter(e=>words.length||e.s>0).sort((a,b)=>b.s-a.s||(!!b.i)-(!!a.i));
+  }else if(body&&pickMus){
+   // Primero los que lo trabajan de verdad y, entre ellos, con foto y más centrados en ese músculo.
+   res=res.map(e=>({...e,s:works(e,pickMus)})).filter(e=>e.s).sort((a,b)=>b.s-a.s||(b.own||0)-(a.own||0)||(!!b.i)-(!!a.i)||(a.m?.length||0)-(b.m?.length||0));
+  }else res=res.filter(e=>body||(pickCat==='c'?e.own:!pickCat||String(e.c)===String(pickCat)))
+   .sort((a,b)=>(b.own||0)-(a.own||0)||(!!b.i)-(!!a.i)||(q?fold(a.n).indexOf(words[0])-fold(b.n).indexOf(words[0]):0));
+  // Material: solo el que aparece en estos ejercicios, del más al menos usado.
+  const eq={};for(const e of res)for(const k of e.e||[])eq[k]=(eq[k]||0)+1;
+  if(pickEq&&!eq[pickEq])eq[pickEq]=0;
+  $('#peq').innerHTML=Object.keys(eq).length>1||pickEq?[[0,'Todo el material'],...Object.entries(eq).sort((a,b)=>b[1]-a[1]).map(([k])=>[k,CAT?.equip?.[k]||'Otro'])].map(([k,l])=>`<button class="chip ${String(pickEq)===String(k)?'on':''}" data-peq="${k}">${esc(l)}</button>`).join(''):'';
+  if(pickEq)res=res.filter(e=>e.e?.some(k=>String(k)===String(pickEq)));
+  pb.innerHTML=body&&pickMus?`<button class="bsel" data-pmus="" aria-label="Elegir otro músculo">${bodyMap({[pickMus]:2})}<span class="grow"><b>${MUSCLES[pickMus].n}</b><span class="mute">${res.length} ${res.length===1?'ejercicio':'ejercicios'}</span></span><span class="bback">Otro músculo</span></button>`:'';
+ }
+ $('#peq').hidden=onBody||!$('#peq').innerHTML;ul.hidden=onBody;if(onBody)return;
+ const added=new Set(list.map(e=>e.x)),mus=body&&pickMus,first2=mus?res.findIndex(e=>e.s===1):-1;
+ ul.innerHTML=res.slice(0,mus?200:sw?40:80).map((e,i)=>`${i===first2?`<li class="psep">${i?'También lo trabajan, como secundario':'Lo trabajan como secundario'}</li>`:''}<li><button class="pinfo" data-info="${e.x}" aria-label="Ver ${esc(e.n)}">${thumb(e.x,52)}</button><button class="prow" data-padd="${e.x}"><span class="grow"><b>${esc(e.n)}</b><br><span class="mute" style="font-size:13px">${esc(((mus||sw)&&e.e?.length?e.e.map(k=>CAT?.equip?.[k]):[...new Set([CATS_ES[e.c],...(e.m||[]).map(m=>CAT?.muscles?.[m])])]).filter(Boolean).join(' · '))}${e.own?' · propio':''}</span></span><span class="padd ${added.has(e.x)?'on':''}">${added.has(e.x)?'✓':sw?'⇄':'+'}</span></button></li>`).join('')
+  ||`<li class="mute" style="justify-content:center;padding:20px">${!CAT?'Cargando catálogo…':pickEq?'Nada con ese material. Prueba con otro.':'Nada por aquí. Crea tu propio ejercicio abajo.'}</li>`;
+}
+// Cambia un ejercicio del entreno en curso. Las series ya hechas se quedan en el
+// original y el nuevo entra detrás con las que faltaban. La rutina no se toca.
+function swapExercise(i,x){
+ const lv=S.training.live,old=lv?.ex[i];if(!old)return;
+ const info=exInfo(x),n=info?.n||'Ejercicio',done=old.sets.filter(s=>s.done),left=Math.max(1,old.sets.length-done.length),l=lastSets(x);
+ const reps=!!old.t===!!info?.t?old.sets.at(-1)?.reps||10:info?.t?30:10;
+ const nw={x,n,...(info?.t?{t:1}:{}),rest:old.rest,sets:Array.from({length:left},(_,j)=>{const p=l?.sets[j]||l?.sets.at(-1);return{kg:kgs(p?.kg),reps:kgs(p?.reps??reps),done:false}})};
+ if(done.length){old.sets=done;lv.ex.splice(i+1,0,nw)}else lv.ex[i]=nw;
+ $('#sheet2')?.remove();$('#sheet')?.remove();save('training');render();toast('Cambiado por '+n);
 }
 function addExercise(x){
+ if(pickFor?.swap!=null)return swapExercise(pickFor.swap,x);
  const info=exInfo(x),n=info?.n||'Ejercicio';
  if(pickFor==='session'){const lv=S.training.live;if(!lv)return;const l=lastSets(x);lv.ex.push({x,n,rest:90,sets:Array.from({length:3},(_,j)=>{const p=l?.sets[j]||l?.sets.at(-1);return{kg:kgs(p?.kg),reps:kgs(p?.reps??10),done:false}})})}
  else{const r=S.training.routines.find(r=>r.id===gv?.id);if(!r)return;r.ex.push({x,n,sets:3,reps:10,rest:90})}
@@ -624,10 +678,12 @@ function openExInfo(x){
  const el=document.createElement('div');el.className='sheet';el.id='sheet2';
  el.innerHTML=`<div>${u?`<div class="exhero"><img src="${esc(u)}" alt="${esc(e.n)}" onerror="this.parentNode.remove()"></div>`:''}<div class="hstack" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0;font:800 26px/1 var(--disp);text-transform:uppercase">${esc(e.n)}</h2><button class="x" id="s2close" aria-label="Cerrar">×</button></div>
   <div class="chips">${[CATS_ES[e.c],...(e.e||[]).map(q=>CAT?.equip?.[q])].filter(Boolean).map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
+  ${Object.keys(levels(e)).length?`<div class="binfo">${bodyMap(levels(e))}</div>`:''}
   ${e.m?.length||e.m2?.length?`<p style="margin:12px 0 0;font-size:14px"><b>Músculos:</b> ${esc(e.m.map(m=>CAT.muscles[m]).join(', '))}${e.m2?.length?`<span class="mute"> · secundarios: ${esc(e.m2.map(m=>CAT.muscles[m]).join(', '))}</span>`:''}</p>`:''}
   ${e.d?`<p style="margin:12px 0 0;font-size:15px;line-height:1.55">${esc(e.d)}</p>`:''}
   ${(()=>{const l=lastSets(x);return l?`<p class="mute" style="margin:12px 0 0;font-size:14px;font-weight:600">Última vez (${dmy(l.date)}): ${setsTxt(l.sets)}</p>`:''})()}
-  ${own?'<p class="mute" style="font-size:13px;margin:14px 0 0">Ejercicio propio.</p>':`<p class="mute" style="font-size:12px;margin:14px 0 0">Fuente: <a href="https://wger.de/es/exercise/${x.slice(1)}/view/" target="_blank" rel="noopener" style="color:inherit">wger.de</a>${e.a?' · imagen de '+esc(e.a):''} (CC-BY-SA 4.0)</p>`}</div>`;
+  ${own?'<p class="mute" style="font-size:13px;margin:14px 0 0">Ejercicio propio.</p>':`<p class="mute" style="font-size:12px;margin:14px 0 0">Fuente: <a href="https://wger.de/es/exercise/${x.slice(1)}/view/" target="_blank" rel="noopener" style="color:inherit">wger.de</a>${e.a?' · imagen de '+esc(e.a):''} (CC-BY-SA 4.0)</p>`}
+  ${$('#plist')?`<button class="btn" data-padd2="${x}" style="width:100%;margin-top:16px">${pickSwap()?'Cambiar por este':'Añadir ejercicio'}</button>`:''}</div>`;
  document.body.appendChild(el);
 }
 function newRoutine(tpl){
@@ -1178,6 +1234,10 @@ document.addEventListener('input',e=>{const id=e.target.id;if(id==='pq'){pickQ=e
  if(id==='fq'){fsQ=e.target.value;drawFoods()}
  if(id==='qg'&&qf){qf.g=num(e.target.value)||0;updateQty()}});
 document.addEventListener('toggle',e=>{if(e.target.id==='ndet')nDetOpen=e.target.open},true);
+// Tocar el cuerpo: también vale cerca del músculo, que en el móvil los hay pequeños.
+function pickMuscle(k){pickMus=k||null;pickEq=0;drawPicker();const p=$('.picker');if(p)p.scrollTop=0}
+document.addEventListener('click',e=>{if(!e.target.closest('.bmap.tap'))return;const k=e.detail?muscleAt(e.clientX,e.clientY):e.target.dataset.bm;if(k)pickMuscle(k)});
+document.addEventListener('keydown',e=>{const k=e.target.dataset?.bm;if(k&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickMuscle(k)}});
 function gymClick(b,d){
  const live=S.training.live,R=S.training.routines;
  if(b.id==='s2close'){$('#sheet2')?.remove();return true}
@@ -1194,6 +1254,11 @@ function gymClick(b,d){
  if(d.pick){openPicker(d.pick);return true}
  if(d.pcat!=null){pickCat=d.pcat==='0'?0:d.pcat;document.querySelectorAll('#pcats .chip').forEach(c=>c.classList.toggle('on',c===b));drawPicker();return true}
  if(d.padd){addExercise(d.padd);return true}
+ if(d.padd2){$('#sheet2')?.remove();addExercise(d.padd2);return true}
+ if(d.swap&&live){openPicker({swap:+d.swap});return true}
+ if(d.pview){pickView=d.pview;pickMus=null;pickEq=0;document.querySelectorAll('.pview button').forEach(c=>c.classList.toggle('on',c===b));drawPicker();return true}
+ if(d.pmus!=null){pickMuscle(d.pmus);return true}
+ if(d.peq){pickEq=d.peq==='0'?0:d.peq;drawPicker();return true}
  const r=gv?.k==='edit'&&R.find(r=>r.id===gv.id);
  if(d.rmv&&r){const[i,dir]=d.rmv.split(':').map(Number),j=i+dir;if(r.ex[j]){[r.ex[i],r.ex[j]]=[r.ex[j],r.ex[i]];save('training');render()}return true}
  if(d.rdel&&r){r.ex.splice(+d.rdel,1);save('training');render();return true}
