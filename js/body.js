@@ -24,8 +24,6 @@ export const MUSCLES={
  gemelos:{n:'Gemelos',m:[7,15]},
 };
 
-export const EXTRA_MUSCLES={101:'Antebrazo',102:'Lumbar',103:'Aductores'};
-
 const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 // 2 = lo trabaja como principal, 1 = como secundario, 0 = no lo trabaja.
 export function works(e,k){
