@@ -509,7 +509,7 @@ nav.tabs a[hidden]{display:none}
    Una repetición dura --rep: el osezno baja, toca el pecho y sube con esfuerzo; el oso adulto le anima con el puño y lo celebra arriba. */
 .pressbox{display:block;width:100%;padding:0;margin:14px 0 0;border:0;background:none;color:inherit}
 header.hero:has(.pressbox)::before{display:none}
-.cpress{--rep:3.4s;position:relative;display:block;width:100%;aspect-ratio:1112/764}
+.cpress{--rep:3.4s;position:relative;display:block;width:78%;margin:0 auto;aspect-ratio:1112/764}
 .cpress img{position:absolute;height:auto;animation:var(--rep) ease-in-out infinite}
 .cpress .poso{position:absolute;inset:0;transform-origin:81% 99%;animation:phop var(--rep) ease-in-out infinite}
 .cpress .pcab{position:absolute;inset:0;transform-origin:80.1% 37.4%;animation:pcoach var(--rep) ease-in-out infinite}
