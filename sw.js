@@ -1,6 +1,6 @@
 // Service worker: guarda la app para abrirla sin conexión.
 // Sube la versión cuando cambien los archivos para forzar la actualización.
-const CACHE = 'grizz-v23';
+const CACHE = 'grizz-v24';
 const ASSETS = ['./', 'index.html', 'css/styles.css', 'css/tour.css', 'css/body.css', 'js/tour.js', 'js/cub.js', 'js/body.js', 'js/timed.js', 'js/progress.js', 'js/app.js', 'js/store.js', 'js/config.js', 'js/native.js', 'manifest.webmanifest', 'icons/logo.png', 'icons/bear-mark.png', 'icons/osezno.png', 'icons/favicon-32.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
