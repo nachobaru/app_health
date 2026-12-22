@@ -501,3 +501,17 @@ nav.tabs a[hidden]{display:none}
 .pgfig{margin-top:12px;touch-action:pan-y}
 .pglab{fill:var(--ink)!important;font-weight:800!important;font-size:14px!important;paint-order:stroke;stroke:var(--card);stroke-width:4px}
 .pgtip{position:absolute;top:-6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;border-radius:9px;padding:4px 9px;white-space:nowrap;pointer-events:none}
+
+/* objetivo semanal de entreno */
+.trnum{font:800 30px/1 var(--disp);white-space:nowrap}
+.trnum small{font-size:17px;color:var(--mute)}
+.trweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}
+.trweek i{display:grid;place-items:center;height:38px;border-radius:12px;background:var(--card2);color:var(--bg)}
+.trweek i svg{width:20px;height:20px}
+.trweek .on i{background:var(--hc)}
+.trweek .today i{outline:2px solid var(--ink);outline-offset:1px}
+.trweek span{display:block;font-size:12px;font-weight:700;color:var(--mute);margin-top:6px}
+.trwn{display:block;font:800 14px/1 var(--disp);margin-bottom:6px}
+.logic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--card2);color:var(--acc)}
+.logic svg{width:20px;height:20px}
+.anwk>div{max-width:64px}

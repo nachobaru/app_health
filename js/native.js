@@ -116,21 +116,22 @@ async function cancelReminders() {
 // aft = { time: 'HH:MM', days: [{ i, title, body }] }: avisos extra de la tarde (i = días desde hoy).
 // Se vuelve a calcular cada vez que se abre la app o cambian los hábitos.
 let busy = Promise.resolve();
-export function scheduleReminders(habits, time, todayKey, aft) {
+// n = { pending: por marcar hoy, daily: hábitos de cada día, total }. El de entrenar no es de cada día.
+export function scheduleReminders(n, time, aft) {
   if (!isNative) return Promise.resolve();
-  busy = busy.then(() => doSchedule(habits, time, todayKey, aft)).catch(() => {});
+  busy = busy.then(() => doSchedule(n, time, aft)).catch(() => {});
   return busy;
 }
 
-async function doSchedule(habits, time, todayKey, aft) {
+async function doSchedule(n, time, aft) {
   const perm = await LN().checkPermissions();
   await cancelReminders();
-  if (perm.display !== 'granted' || remindersOff() || !habits.length) return;
+  if (perm.display !== 'granted' || remindersOff() || !n.total) return;
   await ensureChannel();
   const [hh, mm] = (time || '21:00').split(':').map(Number);
   const now = new Date();
-  const total = habits.length;
-  const pendingToday = habits.filter(h => !h.done?.[todayKey] && !h.miss?.[todayKey]).length;
+  const total = n.daily;
+  const pendingToday = n.pending;
   const list = [];
   for (let i = 0; i < DAYS; i++) {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hh, mm, 0, 0);
@@ -144,7 +145,7 @@ async function doSchedule(habits, time, todayKey, aft) {
     } else if (sunday) {
       body = 'Domingo: marca tus hábitos y mira tu resumen de la semana.';
     } else {
-      body = total === 1 ? 'Marca tu hábito de hoy y sigue sumando racha.' : `Tienes ${total} hábitos para hoy. Márcalos y sigue sumando racha.`;
+      body = !total ? 'Si hoy has entrenado fuera, apúntalo para tu meta de la semana.' : total === 1 ? 'Marca tu hábito de hoy y sigue sumando racha.' : `Tienes ${total} hábitos para hoy. Márcalos y sigue sumando racha.`;
     }
     list.push({ id: BASE_ID + i, title: 'Grizz · Hábitos', body, channelId: CHANNEL, schedule: { at, allowWhileIdle: true }, extra: { tab: 'habitos' } });
   }
