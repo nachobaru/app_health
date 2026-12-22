@@ -87,7 +87,7 @@ function viewPeso(){
    <button class="btn" type="submit">${todayV!=null?'Actualizar':'Guardar'}</button></form></div>
   ${arr.length?`<div class="card"><div class="hstack" style="justify-content:space-between"><h2 style="margin:0">Evolución</h2><div class="seg" id="range">${[[30,'30 d'],[90,'90 d'],[365,'1 año'],[0,'Todo']].map(([v,l])=>`<button data-r="${v}" class="${range===v?'on':''}">${l}</button>`).join('')}</div></div>
    <div class="fig" id="wfig"></div>
-   <div class="hstack mute" style="font-size:13px;font-weight:600;gap:16px;margin-top:4px"><span><b style="color:var(--acc)">●</b> registro diario</span><span><b style="color:var(--ink)">—</b> media 7 días</span>${g?'<span><b style="color:var(--acc2)">- -</b> objetivo</span>':''}</div></div>
+   <div class="hstack mute" style="font-size:13px;font-weight:600;gap:16px;margin-top:4px"><span><b style="color:var(--acc)">●</b> registro diario</span><span><b style="color:var(--ink)">—</b> media 7 días</span>${g?'<span id="wgoalleg"><b style="color:var(--acc2)">- -</b> objetivo</span>':''}</div></div>
   <div class="card"><h2>Estadísticas</h2><div class="stats">
    <div class="stat"><span>Cambio semanal</span><b class="${st.week>0?'up':st.week<0?'down':''}">${sgn(st.week)} kg</b><span>media 7 d vs anterior</span></div>
    <div class="stat"><span>Tendencia</span><b class="${st.slope>0?'up':st.slope<0?'down':''}">${sgn(st.slope,2)}</b><span>kg/semana (30 d)</span></div>
@@ -115,7 +115,9 @@ function drawChart(){
  let xa,xb;if(dn<MIN){const h=(MIN-dn)/2;xa=-h;xb=dn+h}else{const pd=Math.max(.5,dn*.03);xa=-pd;xb=dn+pd}
  const xs=xb-xa;
  const g=S.weight.goal;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));
- if(g&&g>=lo-3&&g<=hi+3){lo=Math.min(lo,g);hi=Math.max(hi,g)}
+ // El objetivo solo se dibuja si queda cerca de los datos; si no, su línea caería fuera de la gráfica, encima de otras tarjetas.
+ const showG=!!g&&g>=lo-3&&g<=hi+3,lg=$('#wgoalleg');if(lg)lg.hidden=!showG;
+ if(showG){lo=Math.min(lo,g);hi=Math.max(hi,g)}
  const padv=Math.max(.5,(hi-lo)*.15);lo-=padv;hi+=padv;
  const step=[.5,1,2,5,10,20].find(s=>(hi-lo)/s<=5)||50;
  const x=d=>m.l+(diffDays(d0,d)-xa)/xs*(W-m.l-m.r),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
@@ -123,7 +125,7 @@ function drawChart(){
  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v,step<1?1:0)}</text>`;
  const nT=W<420?3:5,ta=Math.ceil(xa),tb=Math.floor(xb),ticks=[...new Set(Array.from({length:nT+1},(_,i)=>Math.round(ta+(tb-ta)*i/nT)))];
  for(const k of ticks){const d=addDays(d0,k),dd=parse(d),px=x(d);s+=`<text x="${px}" y="${H-6}" text-anchor="${px<m.l+24?'start':px>W-m.r-24?'end':'middle'}">${dd.getDate()} ${MESC[dd.getMonth()]}</text>`}
- if(g)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="6 5"/>`;
+ if(showG)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="6 5"/>`;
  const line=pts.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+','+y(p.v).toFixed(1)).join('');
  s+=`<defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".32"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>`;
  if(pts.length>1)s+=`<path class="fadein" d="${line}L${x(pts.at(-1).d)},${H-m.b}L${x(pts[0].d)},${H-m.b}Z" fill="url(#wg)"/><path class="draw" pathLength="1" d="${line}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-opacity=".55" stroke-linejoin="round"/>`;
@@ -444,29 +446,31 @@ function tick(){
   if(T.left<=0){T.i++;T.lastBeep=null;if(T.i>=T.ph.length){finishTimer();return}T.left+=T.ph[T.i].s;beep(T.ph[T.i].k==='work'?1320:520,.35,.35)}}
  T.last=now;drawTimer();T.raf=requestAnimationFrame(tick);
 }
+const SKIP_ICO='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg>';
 function drawTimer(){
  const el=$('#timer');if(!el||!T)return;const c=T.ph[T.i],nx=T.ph[T.i+1];
- const R=46,C=2*Math.PI*R,frac=Math.max(0,T.left/c.s);
+ const R=48,C=2*Math.PI*R,frac=Math.max(0,T.left/c.s);
  const elapsed=T.ph.slice(0,T.i).reduce((a,b)=>a+b.s,0)+c.s-T.left,tot=T.ph.reduce((a,b)=>a+b.s,0);
  if(!el.dataset.built){
   el.dataset.built='1';
   el.innerHTML=`<div style="text-align:center"><div style="font-weight:700;opacity:.8">${esc(T.p.name)}</div><div class="ph" id="tph"></div></div>
-  <div class="tring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="6"/><circle id="tarc" cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg><div class="tnum" id="tnum"></div></div>
+  <div class="tring"><i class="wave"></i><i class="wave"></i><i class="wave"></i><i class="disc"></i><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="4"/><circle id="tarc" cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><div class="tnum" id="tnum"></div></div>
   <div style="text-align:center"><div class="info" id="tinfo"></div><div class="next" id="tnext" style="margin-top:6px"></div></div>
-  <div class="ctl"><button id="tstop" aria-label="Terminar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+  <div class="ctl${T.rest?' named':''}"><button id="tstop" aria-label="${T.rest?'Saltar descanso':'Terminar'}">${T.rest?SKIP_ICO:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'}</button>
   <button class="main" id="tpause" aria-label="Pausa"></button>
-  <button id="tskip" aria-label="${T.rest||T.hold?'Añadir 15 segundos':'Saltar'}">${T.rest||T.hold?'<b style="font:800 22px/1 var(--disp)">+15</b>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg>'}</button></div>`;
+  <button id="tskip" aria-label="${T.rest||T.hold?'Añadir 15 segundos':'Saltar'}">${T.rest||T.hold?'<b style="font:800 22px/1 var(--disp)">+15</b>':SKIP_ICO}</button>${T.rest?'<label for="tstop">Saltar</label><label for="tpause" id="tplbl"></label><label for="tskip">Segundos</label>':''}</div>`;
  }
  const set=(id,v,prop='textContent')=>{const n=document.getElementById(id);if(n&&n[prop]!==v)n[prop]=v};
  el.style.setProperty('--ph',c.c);el.style.setProperty('--phInk',c.k==='work'||c.k==='rest'?'var(--accInk)':'var(--ink)');
- set('tph',c.n);{const n=document.getElementById('tnum'),v=String(Math.max(0,Math.ceil(T.left)));if(n.textContent!==v){n.textContent=v;n.classList.remove('tick');void n.offsetWidth;n.classList.add('tick')}}
+ el.classList.toggle('paused',!T.run);el.classList.toggle('calm',c.k!=='work');
+ set('tph',c.n);{const n=document.getElementById('tnum'),v=String(Math.max(0,Math.ceil(T.left)));if(n.textContent!==v){n.textContent=v;n.classList.toggle('long',v.length>2);n.classList.remove('tick');void n.offsetWidth;n.classList.add('tick')}}
  document.getElementById('tarc').setAttribute('stroke-dasharray',(C*frac).toFixed(2)+' '+C);
  if(T.rest){set('tinfo','<span>Siguiente</span>','innerHTML');set('tnext',T.label||'Última serie hecha')}
  else if(T.hold){const e=S.training.live?.ex[T.hold.i];set('tinfo',`<span>Serie ${T.hold.j+1}/${e?.sets.length||1}</span><span>Objetivo ${secTxt(T.ph[1].s)}</span>`,'innerHTML');set('tnext',T.i?'Si paras antes, se apunta lo que aguantes':'Colócate')}
  else{set('tinfo',`<span>Ronda ${c.r||'–'}/${T.p.rounds}</span><span>Serie ${c.set||1}/${T.p.sets}</span><span>${mmss(Math.max(0,tot-elapsed))}</span>`,'innerHTML');
  set('tnext',nx?'Siguiente: '+nx.n.replace('¡','').replace('!','')+' · '+nx.s+'s':'Último intervalo')}
  const ic=T.run?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
- const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic}
+ const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic;const l=(T.run?'Pausar':'Reanudar')+(T.rest?' descanso':'');pb.setAttribute('aria-label',l);if(T.rest)set('tplbl',l)}
 }
 function stopTimer(){if(!T)return;cancelAnimationFrame(T.raf);try{T.wl?.release()}catch(e){}T=null;$('#timer')?.remove()}
 function finishTimer(){if(T.hold){T.i=1;T.left=0;beep(1320,.2);setTimeout(()=>beep(1760,.4),220);endHold();return}if(T.rest){beep(1320,.25);setTimeout(()=>beep(1760,.35),260);stopTimer();render();toast('¡A por la siguiente serie!');return}const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTimeout(()=>beep(1320,.2),250);setTimeout(()=>beep(1760,.5),500);stopTimer();toast(`¡${n} completado! ${mmss(dur)} de trabajo.`)}
