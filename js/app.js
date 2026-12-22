@@ -1548,7 +1548,7 @@ const TABS=['inicio','peso','habitos','training','nutricion'];
 const TAB_NAMES={peso:'Peso',habitos:'Hábitos',training:'Training',nutricion:'Nutrición'};
 let tabsOff=(()=>{try{return JSON.parse(localStorage.getItem('salud.tabsOff'))||[]}catch(e){return []}})();
 const tabOn=k=>!tabsOff.includes(k);
-function applyTabs(){let n=0;document.querySelectorAll('nav.tabs a').forEach(a=>{const on=a.dataset.t==='inicio'||tabOn(a.dataset.t);a.hidden=!on;if(on)n++});$('nav.tabs .wrap')?.style.setProperty('--ntabs',n)}
+function applyTabs(){let n=0,i=-1;document.querySelectorAll('nav.tabs a').forEach(a=>{const on=a.dataset.t==='inicio'||tabOn(a.dataset.t);a.hidden=!on;if(on){if(a.dataset.t===tab)i=n;n++}});const w=$('nav.tabs .wrap');if(!w)return;w.style.setProperty('--ntabs',n);w.querySelector('.glide').hidden=i<0;if(i>=0)w.style.setProperty('--itab',i)}
 function toggleTab(k){tabsOff=tabOn(k)?[...tabsOff,k]:tabsOff.filter(x=>x!==k);try{localStorage.setItem('salud.tabsOff',JSON.stringify(tabsOff))}catch(e){}applyTabs();document.querySelectorAll('[data-tabt]').forEach(b=>b.classList.toggle('on',tabOn(b.dataset.tabt)));if(tab==='inicio')render()}
 let tab='inicio',animNext=true,booting=store.configured;
 const hadSession=(()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch(e){return false}})();
