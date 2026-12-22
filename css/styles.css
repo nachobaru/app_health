@@ -461,3 +461,17 @@ nav.tabs a[hidden]{display:none}
 .cubhead .cub{width:92px;height:92px;margin:-8px 0}
 .cele-art{width:180px;height:150px}
 .cele-art .cub{width:150px;height:150px}
+
+/* objetivo semanal de entreno */
+.trnum{font:800 30px/1 var(--disp);white-space:nowrap}
+.trnum small{font-size:17px;color:var(--mute)}
+.trweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}
+.trweek i{display:grid;place-items:center;height:38px;border-radius:12px;background:var(--card2);color:var(--bg)}
+.trweek i svg{width:20px;height:20px}
+.trweek .on i{background:var(--hc)}
+.trweek .today i{outline:2px solid var(--ink);outline-offset:1px}
+.trweek span{display:block;font-size:12px;font-weight:700;color:var(--mute);margin-top:6px}
+.trwn{display:block;font:800 14px/1 var(--disp);margin-bottom:6px}
+.logic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--card2);color:var(--acc)}
+.logic svg{width:20px;height:20px}
+.anwk>div{max-width:64px}
