@@ -444,6 +444,7 @@ function tick(){
   if(T.left<=0){T.i++;T.lastBeep=null;if(T.i>=T.ph.length){finishTimer();return}T.left+=T.ph[T.i].s;beep(T.ph[T.i].k==='work'?1320:520,.35,.35)}}
  T.last=now;drawTimer();T.raf=requestAnimationFrame(tick);
 }
+const SKIP_ICO='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg>';
 function drawTimer(){
  const el=$('#timer');if(!el||!T)return;const c=T.ph[T.i],nx=T.ph[T.i+1];
  const R=48,C=2*Math.PI*R,frac=Math.max(0,T.left/c.s);
@@ -453,9 +454,9 @@ function drawTimer(){
   el.innerHTML=`<div style="text-align:center"><div style="font-weight:700;opacity:.8">${esc(T.p.name)}</div><div class="ph" id="tph"></div></div>
   <div class="tring"><i class="wave"></i><i class="wave"></i><i class="wave"></i><i class="disc"></i><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="4"/><circle id="tarc" cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><div class="tnum" id="tnum"></div></div>
   <div style="text-align:center"><div class="info" id="tinfo"></div><div class="next" id="tnext" style="margin-top:6px"></div></div>
-  <div class="ctl"><button id="tstop" aria-label="Terminar"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+  <div class="ctl${T.rest?' named':''}"><button id="tstop" aria-label="${T.rest?'Saltar descanso':'Terminar'}">${T.rest?SKIP_ICO:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'}</button>
   <button class="main" id="tpause" aria-label="Pausa"></button>
-  <button id="tskip" aria-label="${T.rest?'Añadir 15 segundos':'Saltar'}">${T.rest?'<b style="font:800 22px/1 var(--disp)">+15</b>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7zM15 5h3v14h-3z"/></svg>'}</button></div>`;
+  <button id="tskip" aria-label="${T.rest?'Añadir 15 segundos':'Saltar'}">${T.rest?'<b style="font:800 22px/1 var(--disp)">+15</b>':SKIP_ICO}</button>${T.rest?'<label for="tstop">Saltar</label><label for="tpause" id="tplbl"></label><label for="tskip">Segundos</label>':''}</div>`;
  }
  const set=(id,v,prop='textContent')=>{const n=document.getElementById(id);if(n&&n[prop]!==v)n[prop]=v};
  el.style.setProperty('--ph',c.c);el.style.setProperty('--phInk',c.k==='work'||c.k==='rest'?'var(--accInk)':'var(--ink)');
@@ -466,7 +467,7 @@ function drawTimer(){
  else{set('tinfo',`<span>Ronda ${c.r||'–'}/${T.p.rounds}</span><span>Serie ${c.set||1}/${T.p.sets}</span><span>${mmss(Math.max(0,tot-elapsed))}</span>`,'innerHTML');
  set('tnext',nx?'Siguiente: '+nx.n.replace('¡','').replace('!','')+' · '+nx.s+'s':'Último intervalo')}
  const ic=T.run?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
- const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic}
+ const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic;const l=(T.run?'Pausar':'Reanudar')+(T.rest?' descanso':'');pb.setAttribute('aria-label',l);if(T.rest)set('tplbl',l)}
 }
 function stopTimer(){if(!T)return;cancelAnimationFrame(T.raf);try{T.wl?.release()}catch(e){}T=null;$('#timer')?.remove()}
 function finishTimer(){if(T.rest){beep(1320,.25);setTimeout(()=>beep(1760,.35),260);stopTimer();render();toast('¡A por la siguiente serie!');return}const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTimeout(()=>beep(1320,.2),250);setTimeout(()=>beep(1760,.5),500);stopTimer();toast(`¡${n} completado! ${mmss(dur)} de trabajo.`)}

@@ -125,6 +125,8 @@ nav.tabs a.on{color:var(--acc)}
 .timer .tnum.long{font-size:calc(var(--d)*.5)}
 .timer .info{display:flex;justify-content:center;gap:22px;font-weight:700;font-size:17px;opacity:.95}
 .timer .ctl{display:flex;align-items:center;gap:14px}
+.timer .ctl.named{display:grid;grid-template-columns:repeat(3,84px);justify-items:center;gap:8px 14px}
+.timer .ctl label{align-self:start;text-align:center;font-weight:700;font-size:14px;line-height:1.2;cursor:pointer}
 .timer .ctl button{width:64px;height:64px;border-radius:50%;border:0;background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;display:grid;place-items:center}
 .timer .ctl button.main{width:84px;height:84px;background:currentColor}
 .timer .ctl button.main svg{color:var(--ph)}
