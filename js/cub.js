@@ -57,3 +57,13 @@ export function cubParty(title,txt){
  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.btn'))el.remove()});
  document.body.appendChild(el);el.querySelector('.btn').focus();
 }
+
+// Press banca: el osezno levanta la barra y el oso adulto le entrena y le anima con el puño.
+// Cada pieza es un recorte de icons/press (dibujos de Canva con los dos osos de la app);
+// posiciones y movimiento en css/styles.css. Al tocar la escena van más rápido un rato.
+const piece=k=>`<img class="${k}" src="icons/press/${k}.webp" alt="" decoding="async">`;
+export const pressScene=()=>`<button type="button" class="pressbox" data-press="1" aria-label="El oso entrena al osezno en press banca: tócalo para que apriete"><span class="cpress" aria-hidden="true">${['osezno','osezno-cabeza','osezno-brazo','osezno-manga','disco'].map(piece).join('')}<span class="poso">${piece('oso-puno')}${piece('oso')}<span class="pcab">${piece('oso-cabeza')}${piece('oso-boca')}</span>${piece('oso-brazo')}</span></span></button>`;
+export function pressTap(b){
+ const c=b.querySelector('.cpress');clearTimeout(pressTap.t);c.classList.add('fast');
+ pressTap.t=setTimeout(()=>c.classList.remove('fast'),6600);
+}
