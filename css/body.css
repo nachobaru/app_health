@@ -1,0 +1,34 @@
+/* Cuerpo muscular para elegir ejercicios (js/body.js) */
+.bmap{display:grid;grid-template-columns:1fr 1fr;gap:4px;justify-items:center}
+.bfig{display:block;width:100%;height:auto;overflow:visible}
+.bsil{fill:color-mix(in srgb,var(--ink) 7%,var(--card2))}
+.bm{fill:color-mix(in srgb,var(--ink) 32%,var(--card2));stroke:none;transition:fill .15s}
+.bm.l1{fill:color-mix(in srgb,var(--acc) 45%,var(--card2))}
+.bm.l2{fill:var(--acc)}
+.bmap.tap .bm{cursor:pointer}
+.bmap.tap .bm:active{fill:var(--acc)}
+@media(hover:hover){.bmap.tap .bm:hover{fill:var(--acc)}}
+.bm:focus{outline:none}
+.bm:focus-visible{stroke:var(--acc2);stroke-width:3}
+#pcats[hidden],#peq[hidden],#plist[hidden]{display:none}
+.picker{min-height:min(760px,88vh)}
+.pview{margin-bottom:10px}
+.pview button{flex:1;padding:8px 12px;font-size:15px}
+#pbody>.bmap{max-width:400px;margin:4px auto 0}
+.bhint{margin:10px 0 12px;text-align:center;font-size:14px;color:var(--mute)}
+.bhint span{white-space:nowrap}
+.bhint i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 5px 0 6px;background:color-mix(in srgb,var(--acc) 45%,var(--card2))}
+.bnames{justify-content:center}
+.bnames .chip{border:0;padding:7px 12px;font-size:14px;border-radius:99px}
+.bsel{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:18px;background:var(--card);padding:10px 14px 10px 10px;margin:2px 0 10px;text-align:left}
+.bsel .bmap{flex:none;width:104px}
+.bsel .grow b{display:block;font:800 28px/1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.bsel .grow .mute{font-size:14px;font-weight:600}
+.bback{flex:none;color:var(--acc);font-weight:700;font-size:14px}
+.pinfo{flex:none;border:0;background:none;padding:0;border-radius:12px}
+.psep{padding:16px 2px 8px!important;font-weight:700;font-size:14px;color:var(--mute)}
+.swfrom{margin:0 0 12px;font-size:15px;color:var(--mute)}
+.swfrom b{color:var(--ink)}
+.binfo{margin:14px auto 0;max-width:210px}
+/* Con el temporizador abierto, el aviso va por encima de sus botones */
+body:has(#timer) .toast{bottom:calc(172px + env(safe-area-inset-bottom,0px))}

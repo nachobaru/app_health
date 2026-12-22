@@ -179,7 +179,7 @@ object Grizz {
             val same = if (kg) s.kg == old else s.reps == old
             if (j == l.setIdx || (j > l.setIdx && !s.done && same)) {
                 if (kg) s.copy(kg = ((s.kg ?: 0.0) + delta).coerceIn(0.0, 999.0).let { v -> if (v <= 0.0) null else Math.round(v * 100) / 100.0 })
-                else s.copy(reps = (s.reps + delta.toInt()).coerceIn(0, 999))
+                else s.copy(reps = (s.reps + delta.toInt()).coerceIn(0, if (e.timed) 7200 else 999))
             } else s
         }
         l.copy(ex = l.ex.toMutableList().also { it[l.exIdx] = e.copy(sets = sets) })

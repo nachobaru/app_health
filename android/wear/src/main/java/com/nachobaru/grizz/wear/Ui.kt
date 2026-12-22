@@ -279,7 +279,7 @@ fun SetScreen(l: Live) {
     var acc by remember { mutableFloatStateOf(0f) }
     val fr = remember { FocusRequester() }
     LaunchedEffect(Unit) { fr.requestFocus() }
-    val step = if (kgSel) 2.5 else 1.0
+    val step = if (kgSel) 2.5 else if (e.timed) 5.0 else 1.0
 
     Column(
         Modifier.fillMaxSize()
@@ -301,7 +301,7 @@ fun SetScreen(l: Live) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ValueBox(kgTxt(s.kg), "kg", kgSel) { kgSel = true }
             T("×", 22.sp, Modifier.padding(horizontal = 4.dp), color = MUTED, weight = FontWeight.Bold, display = true)
-            ValueBox(s.reps.toString(), "reps", !kgSel) { kgSel = false }
+            ValueBox(s.reps.toString(), if (e.timed) "seg" else "reps", !kgSel) { kgSel = false }
         }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -347,7 +347,7 @@ fun RestScreen(l: Live) {
             val sec = kotlin.math.ceil(left).toInt()
             T(if (sec >= 60) mmss(sec) else sec.toString(), 64.sp, weight = FontWeight.ExtraBold, display = true)
             T("Siguiente: ${e.n}", 11.sp, color = MUTED, maxLines = 1)
-            T("Serie ${l.setIdx + 1} · ${if (s.kg != null) kgTxt(s.kg) + " kg × " else ""}${s.reps}", 11.sp, color = MUTED, maxLines = 1)
+            T("Serie ${l.setIdx + 1} · ${if (s.kg != null) kgTxt(s.kg) + " kg × " else ""}${e.repsTxt(s)}", 11.sp, color = MUTED, maxLines = 1)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundBtn(44, CARD, { Grizz.addRest(15) }) { T("+15", 15.sp, weight = FontWeight.ExtraBold, display = true) }

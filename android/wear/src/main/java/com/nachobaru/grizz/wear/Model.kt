@@ -5,7 +5,8 @@ import org.json.JSONObject
 
 // Datos que el móvil manda al reloj (ruta /grizz/sync de la Data Layer):
 // {presets:[{id,name,prep,work,rest,rounds,sets,setRest}],
-//  routines:[{id,name,ex:[{x,n,rest,sets:[{kg,reps}]}]}]}
+//  routines:[{id,name,ex:[{x,n,t,rest,sets:[{kg,reps}]}]}]}
+// t:1 = ejercicio de tiempo: reps son segundos.
 // En cada ejercicio de una rutina, sets ya trae el peso y las repeticiones de la última vez.
 
 data class Preset(
@@ -18,7 +19,7 @@ data class Preset(
 
 data class SetVal(val kg: Double?, val reps: Int, val done: Boolean = false)
 
-data class ExDef(val x: String, val n: String, val rest: Int, val sets: List<SetVal>)
+data class ExDef(val x: String, val n: String, val rest: Int, val sets: List<SetVal>, val timed: Boolean = false)
 
 data class Routine(val id: String, val name: String, val ex: List<ExDef>)
 
@@ -51,7 +52,7 @@ private fun JSONArray?.objs(): List<JSONObject> = if (this == null) emptyList() 
 
 fun parseSets(a: JSONArray?) = a.objs().map { SetVal(it.dbl("kg")?.takeIf { k -> k > 0 }, it.int("reps", 0), it.optBoolean("done", false)) }
 
-fun parseEx(o: JSONObject) = ExDef(o.str("x"), o.str("n", "Ejercicio"), o.int("rest", 90), parseSets(o.optJSONArray("sets")).ifEmpty { listOf(SetVal(null, 10)) })
+fun parseEx(o: JSONObject) = ExDef(o.str("x"), o.str("n", "Ejercicio"), o.int("rest", 90), parseSets(o.optJSONArray("sets")).ifEmpty { listOf(SetVal(null, 10)) }, o.int("t") == 1)
 
 fun parseSync(json: String, at: Long): SyncData? = try {
     val o = JSONObject(json)
@@ -74,7 +75,7 @@ fun SetVal.toJson(withDone: Boolean = true) = JSONObject().apply {
 }
 
 fun ExDef.toJson() = JSONObject().apply {
-    put("x", x); put("n", n); put("rest", rest)
+    put("x", x); put("n", n); put("t", if (timed) 1 else 0); put("rest", rest)
     put("sets", JSONArray().apply { sets.forEach { put(it.toJson()) } })
 }
 
@@ -103,7 +104,7 @@ fun Live.sessionJson(end: Long): String {
             ex.forEach { e ->
                 val done = e.sets.filter { it.done }
                 if (done.isNotEmpty()) put(JSONObject().apply {
-                    put("x", e.x); put("n", e.n)
+                    put("x", e.x); put("n", e.n); put("t", if (e.timed) 1 else 0)
                     put("sets", JSONArray().apply { done.forEach { put(it.toJson(withDone = false)) } })
                 })
             }
@@ -113,7 +114,10 @@ fun Live.sessionJson(end: Long): String {
 
 val Live.doneSets get() = ex.sumOf { e -> e.sets.count { it.done } }
 val Live.totalSets get() = ex.sumOf { it.sets.size }
-val Live.volume get() = ex.sumOf { e -> e.sets.filter { it.done }.sumOf { (it.kg ?: 0.0) * it.reps } }
+val Live.volume get() = ex.filter { !it.timed }.sumOf { e -> e.sets.filter { it.done }.sumOf { (it.kg ?: 0.0) * it.reps } }
+
+/** Repeticiones o, en los ejercicios de tiempo, segundos. */
+fun ExDef.repsTxt(s: SetVal) = if (timed) "${s.reps} s" else s.reps.toString()
 
 fun mmss(s: Int) = "%d:%02d".format(s / 60, s % 60)
 fun kgTxt(kg: Double?): String {
