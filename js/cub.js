@@ -8,25 +8,29 @@ export function cub(mood='feliz',cls='cub'){
 }
 
 // Escenas de los dos osos: el osezno y el oso adulto que le entrena. Cada una es una
-// tira de fotogramas (icons/osos/<nombre>.webp, 4 por fila; tamaños en scenes.js).
-// secs cambia lo que dura una vuelta. Con "reducir movimiento" se ve quieta.
-export function scene(k,secs){
- const [w,h,rows,d]=SCENES[k];
- return `<span class="osc o-${k}" style="--ar:${w}/${h};--r:${rows};--d:${secs||d}s;background-image:url(icons/osos/${k}.webp)" aria-hidden="true"></span>`;
+// imagen animada a 30 fotogramas por segundo (icons/osos/<nombre>.avif), que el navegador
+// pinta sin ocupar a la app, y otra quieta (<nombre>-0.webp) para "reducir movimiento",
+// las pausas y los navegadores sin AVIF. Tamaños en scenes.js.
+const SRC='icons/osos/';
+export function scene(k,still){
+ const [w,h]=SCENES[k],s0=SRC+k.replace(/-[23]$/,'')+'-0.webp';
+ return `<picture class="osc o-${k}" style="--ar:${w}/${h}" aria-hidden="true">${still?'':`<source media="(prefers-reduced-motion:no-preference)" type="image/avif" srcset="${SRC}${k}.avif">`}<img src="${s0}" width="${w}" height="${h}" alt="" decoding="async"></picture>`;
 }
-// Escena de cabecera: al tocarla van más rápido un rato.
-export const sceneBtn=(k,label,cls='schero',secs)=>`<button type="button" class="${cls}" data-osc="1" style="--ar:${SCENES[k][0]}/${SCENES[k][1]}" aria-label="${label}. Tócala para que aprieten">${scene(k,secs)}</button>`;
+// Escena de cabecera: al tocarla dan un salto.
+export const sceneBtn=(k,label,cls='schero')=>`<button type="button" class="${cls}" data-osc="1" style="--ar:${SCENES[k][0]}/${SCENES[k][1]}" aria-label="${label}">${scene(k)}</button>`;
 export function sceneTap(b){
- const A=b.querySelector('.osc').getAnimations(),sp=r=>A.forEach(a=>{a.playbackRate=r});
- clearTimeout(b.osc);sp(1.7);b.osc=setTimeout(()=>sp(1),5000);
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ b.querySelector('.osc').animate([{transform:'none'},{transform:'scale(1.05,.92)',offset:.18},{transform:'translateY(-9%) scale(.98,1.04)',offset:.5},{transform:'scale(1.03,.96)',offset:.82},{transform:'none'}],{duration:520,easing:'ease-out'});
 }
 
 // Sesión en curso: el osezno sube con la mochila y avanza con cada serie hecha.
 // El oso le espera en la cima con la bandera.
 let trackAt=null;
+// Al llegar deja de andar.
+document.addEventListener('animationend',e=>{if(e.animationName==='ctkc')e.target.querySelector('source')?.remove()});
 export function cubTrack(id,done,tot){
  const to=tot?done/tot:0,from=trackAt?.id===id?trackAt.to:to;trackAt={id,to,from,at:Date.now()};
- return `<div class="ctrack"><div class="wrap"><div class="ctk ${from!==to?'go':''} ${to<from?'back':''}" style="--from:${from};--to:${to}"><i></i><b></b>${scene('monte-osezno')}${scene('monte-oso')}</div></div></div>`;
+ return `<div class="ctrack"><div class="wrap"><div class="ctk ${from!==to?'go':''} ${to<from?'back':''}" style="--from:${from};--to:${to}"><i></i><b></b>${scene('monte-osezno',from===to)}${scene('monte-oso')}</div></div></div>`;
 }
 
 // Temporizador: chocan las zarpas al prepararse, saco al trabajar y agua al descansar.
@@ -36,10 +40,11 @@ export function cubTimer(el,k,run,hold){
  const ring=el?.querySelector('.tring');if(!ring)return;
  let c=ring.querySelector('.tcub');
  if(!c){c=document.createElement('div');c.className='tcub';ring.appendChild(c);
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(const n of new Set(Object.values(TSCENE)))new Image().src=`${SRC}${n}.avif`;
   // El descanso tapa la sesión nada más marcar la serie: el paseo se repite al volver.
   if(trackAt&&Date.now()-trackAt.at<1500)trackAt.to=trackAt.from}
- if(c.dataset.k!==k){const n=k==='work'&&hold?'plancha':TSCENE[k]||'descanso';c.dataset.k=k;c.style.setProperty('--ar',SCENES[n][0]/SCENES[n][1]);c.innerHTML=scene(n)}
- c.classList.toggle('still',!run);
+ const n=k==='work'&&hold?'plancha':TSCENE[k]||'descanso',id=n+(run?'':'|');
+ if(c.dataset.k!==id){c.dataset.k=id;c.style.setProperty('--ar',SCENES[n][0]/SCENES[n][1]);c.innerHTML=scene(n,!run)}
 }
 
 const confetti=()=>`<span class="cconf" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37%100)}%;--d:${(i*53%90)/100}s;--r:${i*71%360}deg;background:var(--${['acc','acc2','ink'][i%3]})"></i>`).join('')}</span>`;

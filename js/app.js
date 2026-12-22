@@ -356,7 +356,7 @@ function viewHabitos(){
  const phrase=D.full?'¡Día completo! Así se hace.':D.rest?'Hoy puedes descansar.':H.length&&!D.pend?'Día cerrado. Mañana, revancha.':PHRASES[new Date().getDate()%PHRASES.length];
  if(openHabit){const h=H.find(x=>x.id===openHabit);if(h)return viewHabit(h);openHabit=null}
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
-  <div style="text-align:right"><div class="big">${D.done}<small>/ ${D.total}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div>${D.full?sceneBtn('medalla','Día completo: el oso le pone una medalla al osezno'):sceneBtn('correr','Los dos osos corren, más rápido cuanto más larga es tu racha','schero',Math.max(.34,.6-.015*bs.n))}</div></header>
+  <div style="text-align:right"><div class="big">${D.done}<small>/ ${D.total}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div>${D.full?sceneBtn('medalla','Día completo: el oso le pone una medalla al osezno'):sceneBtn(bs.n>=14?'correr-3':bs.n>=5?'correr-2':'correr','Los dos osos corren, más rápido cuanto más larga es tu racha')}</div></header>
  <main class="wrap lift">
   ${H.length?`<div class="card"><div class="ring-row">${ringSvg(D.p,'var(--acc2)')}<div class="grow"><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bs.n}</span> ${bs.u} es tu mejor racha activa</div></div>${cub(D.full?'feliz':H.some(hAtRisk)?'animo':!D.pend&&!D.rest?'triste':'feliz','cub ringcub')}</div></div>
   ${viewRisk()}${viewSunday()}
@@ -1512,10 +1512,10 @@ function download(name,text,type){const url=URL.createObjectURL(new Blob([text],
 
 // ---------- inicio ----------
 function greeting(){const h=new Date().getHours();return h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}
-// De noche duermen juntos, por la mañana salen de la cueva y el resto del día corren.
+// De noche duermen, cada uno en su cama, por la mañana salen de la cueva y el resto del día corren.
 function inicioScene(){
  const h=new Date().getHours();
- return h<6||h>=21?sceneBtn('noche','El oso y el osezno duermen juntos'):h<14?sceneBtn('manana','Los osos salen de la cueva y se estiran'):sceneBtn('correr','Los dos osos corren');
+ return h<6||h>=21?sceneBtn('noche','El oso y el osezno duermen, cada uno en su cama'):h<14?sceneBtn('manana','Los osos salen de la cueva y se estiran'):sceneBtn('correr','Los dos osos corren');
 }
 function spark(arr){
  if(arr.length<2)return '';const W=300,H=70,vs=arr.map(p=>p.v),lo=Math.min(...vs)-.3,hi=Math.max(...vs)+.3;
