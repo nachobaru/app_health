@@ -448,10 +448,9 @@ nav.tabs a[hidden]{display:none}
 .cubhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .cubhead .cub{width:78px;height:78px}
 .cubhead h2{margin:0;font-size:28px}
-/* Escenas de los dos osos (icons/osos): tira de fotogramas, 4 por fila y --r filas; --d segundos por vuelta. */
-.osc{display:block;width:100%;aspect-ratio:var(--ar);background-repeat:no-repeat;background-size:400% calc(var(--r)*100%);background-position:0 0;pointer-events:none;animation:oscx calc(var(--d)/var(--r)) steps(4,jump-none) infinite,oscy var(--d) steps(var(--r),jump-none) infinite}
-@keyframes oscx{to{background-position-x:100%}}
-@keyframes oscy{to{background-position-y:100%}}
+/* Escenas de los dos osos (icons/osos): imágenes animadas, ver scene() en js/cub.js. */
+.osc{display:block;width:100%;aspect-ratio:var(--ar);pointer-events:none;transform-origin:50% 100%}
+.osc img{display:block;width:100%;height:100%}
 .pressbox .osc{width:78%;margin:0 auto}
 .schero{position:absolute;right:max(8px,env(safe-area-inset-right,0px));bottom:-14px;width:min(40%,230px,112px*var(--ar));padding:0;border:0;background:none}
 header.hero:has(.schero)::before{display:none}
@@ -462,16 +461,15 @@ header.hero:has(.schero)::before{display:none}
 .ctk i,.ctk b{position:absolute;left:0;bottom:0;height:8px;border-radius:99px}
 .ctk i{right:0;background:var(--card2)}
 .ctk b{background:var(--acc);width:calc(var(--cw)/2 + (100% - var(--cw) - var(--bw))*var(--to))}
-.ctk .o-monte-osezno{position:absolute;bottom:5px;width:var(--cw);left:calc((100% - var(--cw) - var(--bw))*var(--to));animation-play-state:paused}
+.ctk .o-monte-osezno{position:absolute;bottom:5px;width:var(--cw);left:calc((100% - var(--cw) - var(--bw))*var(--to))}
 .ctk .o-monte-oso{position:absolute;right:0;bottom:0;width:var(--bw)}
 .ctk.go b{animation:ctkb 1.8s ease-in-out}
-.ctk.go .o-monte-osezno{animation:oscx calc(var(--d)/var(--r)) steps(4,jump-none) 6,oscy var(--d) steps(var(--r),jump-none) 2,ctkc 1.8s ease-in-out}
+.ctk.go .o-monte-osezno{animation:ctkc 1.8s ease-in-out}
 @keyframes ctkb{from{width:calc(var(--cw)/2 + (100% - var(--cw) - var(--bw))*var(--from))}}
 @keyframes ctkc{from{left:calc((100% - var(--cw) - var(--bw))*var(--from))}}
 .timer .tring{margin-top:calc(var(--d)*.08)}
 @media(max-height:760px){.timer{--d:min(70vw,34vh)}.timer .tring{margin-top:calc(var(--d)*.2)}}
 .tcub{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% - 5px);width:min(58%,12vh*var(--ar))}
-.tcub.still *{animation-play-state:paused!important}
 .cdone{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px}
 .cdone h2{margin:0 0 6px;font-size:28px}
 .cdone p{margin:0;font-size:15px;line-height:1.45}
@@ -523,7 +521,7 @@ header.hero:has(.pressbox)::before{display:none}
 .presshead .big small{font-size:.36em}
 .presshead p{margin:0 0 4px!important}
 .presshead .prpill{background:var(--acc);color:var(--accInk);font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px;white-space:nowrap;margin-bottom:6px!important}
-@media(prefers-reduced-motion:reduce){.cpress img,.cpress .poso,.cpress .pcab,.osc,.ctk *,.cconf i{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.cpress img,.cpress .poso,.cpress .pcab,.ctk *,.cconf i{animation:none!important}}
 .kick{margin:0 0 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .sunstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
 .sunstats div{background:var(--card2);border-radius:14px;padding:10px 12px}
