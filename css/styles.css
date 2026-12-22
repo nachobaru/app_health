@@ -107,13 +107,24 @@ nav.tabs a.on{color:var(--acc)}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .form label{font-size:13px;font-weight:700;color:var(--mute);display:grid;gap:4px}
 .form .full{grid-column:1/-1}
-.timer{position:fixed;inset:0;z-index:20;background:var(--ph,var(--acc));color:var(--phInk,#fff);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);transition:background .35s}
+.timer{position:fixed;inset:0;z-index:20;background:var(--ph,var(--acc));color:var(--phInk,#fff);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);transition:background .35s;overflow:hidden;--d:min(78vw,46vh,380px)}
+.timer>*{position:relative;z-index:1}
 .timer .ph{font:800 clamp(52px,16vw,84px)/1 var(--disp);letter-spacing:.02em;text-transform:uppercase}
-.timer .tring{position:relative;width:min(78vw,52vh,380px);aspect-ratio:1}
-.timer .tring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.timer .tnum{position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(130px,42vw,230px)/1 var(--disp);font-variant-numeric:tabular-nums}
-.timer .info{display:flex;gap:22px;font-weight:700;font-size:17px;opacity:.95}
-.timer .ctl{display:flex;gap:14px}
+.timer .tring{z-index:0;flex:none;width:var(--d);height:var(--d)}
+/* Ondas que salen del círculo: una por segundo al trabajar, más lentas al descansar. Sin animación quedan como halos fijos. */
+.timer .wave,.timer .disc{position:absolute;inset:0;border-radius:50%;background:currentColor;pointer-events:none}
+.timer .disc{inset:1.5%;background:var(--ph);transition:background .35s}
+.timer .wave{--w:3s;opacity:.05;transform:scale(1.12);animation:wave var(--w) linear infinite}
+.timer .wave:nth-child(2){transform:scale(1.26);animation-delay:calc(var(--w)/-3)}
+.timer .wave:nth-child(3){transform:scale(1.4);animation-delay:calc(var(--w)/-1.5)}
+.timer.calm .wave{--w:6s}
+.timer.paused .wave{animation-play-state:paused}
+@keyframes wave{from{transform:scale(1);opacity:.17}to{transform:scale(1.55);opacity:0}}
+.timer .tring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.timer .tnum{position:absolute;inset:0;display:grid;place-items:center;font:800 calc(var(--d)*.66)/1 var(--disp);font-variant-numeric:tabular-nums}
+.timer .tnum.long{font-size:calc(var(--d)*.5)}
+.timer .info{display:flex;justify-content:center;gap:22px;font-weight:700;font-size:17px;opacity:.95}
+.timer .ctl{display:flex;align-items:center;gap:14px}
 .timer .ctl button{width:64px;height:64px;border-radius:50%;border:0;background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;display:grid;place-items:center}
 .timer .ctl button.main{width:84px;height:84px;background:currentColor}
 .timer .ctl button.main svg{color:var(--ph)}
