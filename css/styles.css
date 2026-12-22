@@ -577,8 +577,6 @@ nav.tabs a[hidden]{display:none}
 .pgtip{position:absolute;top:-6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;border-radius:9px;padding:4px 9px;white-space:nowrap;pointer-events:none}
 
 /* objetivo semanal de entreno */
-.trnum{font:800 30px/1 var(--disp);white-space:nowrap}
-.trnum small{font-size:17px;color:var(--mute)}
 .trweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}
 .trweek i{display:grid;place-items:center;height:38px;border-radius:12px;background:var(--card2);color:var(--bg)}
 .trweek i svg{width:20px;height:20px}
@@ -589,3 +587,30 @@ nav.tabs a[hidden]{display:none}
 .logic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--card2);color:var(--acc)}
 .logic svg{width:20px;height:20px}
 .anwk>div{max-width:64px}
+/* ---------- Training: Entrenar · Progreso · Ejercicios ---------- */
+.trwk{margin:0 0 14px}
+.trwk .trweek{margin-top:4px}
+.trwk .trweek i{height:32px;background:var(--card)}
+.trwk .trweek .on i{background:var(--hc)}
+.trwk p{margin:10px 2px 0;font-size:14px;font-weight:600}
+.trnext{background:var(--acc);color:var(--accInk)}
+.trnext .tlabel{color:inherit}
+.trnext .trbig{font:800 clamp(38px,12vw,48px)/.95 var(--disp);text-transform:uppercase;margin:6px 0;overflow-wrap:anywhere}
+.trnext p{margin:0;font-weight:600;font-size:14px}
+.trgo{display:flex;gap:8px;margin-top:14px}
+.trgo .btn{background:var(--accInk);color:var(--acc);flex:1;font-size:17px}
+.trgo .btn.alt{flex:none;background:color-mix(in srgb,var(--accInk) 14%,transparent);color:inherit;font-size:15px}
+.list li.trrow{gap:6px;padding:6px 0}
+.trname{flex:1;border:0;background:none;padding:8px 0;text-align:left}
+.trname b{display:block;font:800 23px/1.05 var(--disp);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.trname small{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:3px}
+.tredit{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center}
+.tredit svg{width:20px;height:20px}
+.play.soft{flex:none;width:46px;height:46px;background:var(--accSoft);color:var(--acc)}
+.play.soft svg{width:19px;height:19px}
+.play:disabled{opacity:.35}
+.exsearch{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;background:var(--card);color:var(--mute);font-weight:600;padding:13px 16px;margin-bottom:12px;text-align:left}
+.exsearch svg{width:20px;height:20px;flex:none}
+.exbody{max-width:280px;margin:0 auto}
+/* Calendario del hábito de entrenar: punto en los días con ejercicio apuntado */
+.cal button.det::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
