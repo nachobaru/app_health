@@ -483,3 +483,21 @@ nav.tabs a[hidden]{display:none}
 .cubhead .cub{width:92px;height:92px;margin:-8px 0}
 .cele-art{width:180px;height:150px}
 .cele-art .cub{width:150px;height:150px}
+/* récords, progreso y sugerencias por ejercicio */
+.sug{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--card2)}
+.sug.go{background:var(--accSoft)}
+.sugi{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink)}
+.sug.go .sugi{background:var(--acc);color:var(--accInk)}
+.sugi svg{width:16px;height:16px}
+.sug b{display:block;font-size:15px;line-height:1.25}
+.sug div span{display:block;font-size:13px;line-height:1.35;color:var(--mute);font-weight:500;margin-top:2px}
+.sugok{font-size:13px;font-weight:700;color:var(--mute)}
+.recs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.recl{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;background:var(--acc);color:var(--accInk);border-radius:8px;padding:3px 8px}
+.recl svg{width:14px;height:14px}
+.pspark{width:64px;height:28px;flex:none}
+.pbest{flex:none;min-width:62px;text-align:right;white-space:nowrap}
+.pgseg button{flex:1;padding:6px 4px}
+.pgfig{margin-top:12px;touch-action:pan-y}
+.pglab{fill:var(--ink)!important;font-weight:800!important;font-size:14px!important;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.pgtip{position:absolute;top:-6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;border-radius:9px;padding:4px 9px;white-space:nowrap;pointer-events:none}
