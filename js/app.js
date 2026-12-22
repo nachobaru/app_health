@@ -1,7 +1,7 @@
 import {TIMED} from './timed.js';
 import * as store from './store.js';
 import * as native from './native.js';
-import {cubHero,cubTap,cubTrack,cubTimer,cubDone,cubParty} from './cub.js';
+import {pressScene,pressTap,cubHero,cubTap,cubTrack,cubTimer,cubDone,cubParty} from './cub.js';
 import {showTour,tourSeen,tourOpen} from './tour.js';
 import {cub} from './cub.js';
 import {MUSCLES,works,levels,bodyMap,muscleAt} from './body.js';
@@ -604,6 +604,10 @@ function viewTraining(){
  const h=trainHabit(),ws=weekStart(),week=allTrain().filter(s=>s.date>=ws).length,w=h&&trainWeek(h);
  const big=w?`<div class="big">${w.d}<small>de ${w.g} ${w.g===1?'día':'días'}</small></div><p style="margin:2px 0 0">${w.d>=w.g?'¡Meta cumplida!':w.g-w.d===1?'Te queda 1':`Te quedan ${w.g-w.d}`}</p>`
   :`<div class="big">${week}<small>${week===1?'entreno':'entrenos'}</small></div><p style="margin:2px 0 0">esta semana</p>`;
+ // Entrenar lleva la escena de press banca; los otros apartados, al osezno en la cabecera.
+ if(trMode==='do'){const[n,m]=w?[`${w.d}<small>de ${w.g} ${w.g===1?'día':'días'}</small>`,w.d>=w.g?'¡Meta cumplida!':w.g-w.d===1?'Te queda 1':`Te quedan ${w.g-w.d}`]:[`${week}<small>${week===1?'entreno':'entrenos'}</small>`,''];
+  return `<header class="hero"><div class="wrap">${GEAR}<h1 class="vh">Training</h1><div class="presshead"><div><p>Esta semana</p><div class="big">${n}</div></div>${m?`<p class="prpill">${m}</p>`:''}</div>${pressScene()}</div></header>
+ <main class="wrap lift">${trSeg()}${viewTrDo()}</main>`}
  return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>${w?'Esta semana':'Training'}</p>${cubHero(TRTABS.find(m=>m[0]===trMode)[2],week)}</div>
   <div style="text-align:right">${big}</div></div></div></header>
  <main class="wrap lift">${trSeg()}${trMode==='prog'?viewTrProg():trMode==='ex'?viewTrEx():viewTrDo()}</main>`;
@@ -1676,6 +1680,7 @@ document.addEventListener('click',async e=>{
  if(nutriClick(b,d,e))return;
  if(trainClick(b,d))return;
  if(gymClick(b,d))return;
+ if(d.press){pressTap(b);return}
  if(d.cubtap!=null){toast(cubTap(b));return}
  if(b.id==='gear'){openSheet();return}
  if(b.id==='fab'){openHabitSheet();return}

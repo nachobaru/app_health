@@ -57,3 +57,16 @@ export function cubParty(title,txt){
  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.btn'))el.remove()});
  document.body.appendChild(el);el.querySelector('.btn').focus();
 }
+
+// Press banca: el osezno levanta la barra y el oso adulto le entrena. Cada pieza es un
+// recorte de icons/press (dibujos de Canva con los dos osos de la app); posiciones y
+// movimiento en css/styles.css. El grito cambia en cada repetición y al tocar la escena.
+const SHOUT=['¡Una más!','¡Arriba!','¡Vamos, fiera!','¡No la sueltes!','¡Aprieta!','¡Esa es fácil!'];
+let shout=0;
+const PRESS=['oso','oso-cabeza','oso-boca','oso-brazo','osezno','osezno-cabeza','osezno-brazo','disco'];
+export const pressScene=()=>`<button type="button" class="pressbox" data-press="1" aria-label="El oso entrena al osezno en press banca: tócalo para que apriete"><span class="cpress" aria-hidden="true">${PRESS.map(k=>`<img class="${k}" src="icons/press/${k}.webp" alt="" decoding="async">`).join('')}<span class="pshout">${SHOUT[shout%SHOUT.length]}</span></span></button>`;
+export function pressTap(b){
+ const c=b.querySelector('.cpress');clearTimeout(pressTap.t);c.classList.add('fast');
+ pressTap.t=setTimeout(()=>c.classList.remove('fast'),6600);
+}
+document.addEventListener('animationiteration',e=>{if(e.animationName==='pshout')e.target.textContent=SHOUT[++shout%SHOUT.length]});
