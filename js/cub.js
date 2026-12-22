@@ -58,15 +58,12 @@ export function cubParty(title,txt){
  document.body.appendChild(el);el.querySelector('.btn').focus();
 }
 
-// Press banca: el osezno levanta la barra y el oso adulto le entrena. Cada pieza es un
-// recorte de icons/press (dibujos de Canva con los dos osos de la app); posiciones y
-// movimiento en css/styles.css. El grito cambia en cada repetición y al tocar la escena.
-const SHOUT=['¡Una más!','¡Arriba!','¡Vamos, fiera!','¡No la sueltes!','¡Aprieta!','¡Esa es fácil!'];
-let shout=0;
-const PRESS=['oso','oso-cabeza','oso-boca','oso-brazo','osezno','osezno-cabeza','osezno-brazo','disco'];
-export const pressScene=()=>`<button type="button" class="pressbox" data-press="1" aria-label="El oso entrena al osezno en press banca: tócalo para que apriete"><span class="cpress" aria-hidden="true">${PRESS.map(k=>`<img class="${k}" src="icons/press/${k}.webp" alt="" decoding="async">`).join('')}<span class="pshout">${SHOUT[shout%SHOUT.length]}</span></span></button>`;
+// Press banca: el osezno levanta la barra y el oso adulto le entrena y le anima con el puño.
+// Cada pieza es un recorte de icons/press (dibujos de Canva con los dos osos de la app);
+// posiciones y movimiento en css/styles.css. Al tocar la escena van más rápido un rato.
+const piece=k=>`<img class="${k}" src="icons/press/${k}.webp" alt="" decoding="async">`;
+export const pressScene=()=>`<button type="button" class="pressbox" data-press="1" aria-label="El oso entrena al osezno en press banca: tócalo para que apriete"><span class="cpress" aria-hidden="true">${['osezno','osezno-cabeza','osezno-brazo','disco'].map(piece).join('')}<span class="poso">${piece('oso-puno')}${piece('oso')}<span class="pcab">${piece('oso-cabeza')}${piece('oso-boca')}</span>${piece('oso-brazo')}</span></span></button>`;
 export function pressTap(b){
  const c=b.querySelector('.cpress');clearTimeout(pressTap.t);c.classList.add('fast');
  pressTap.t=setTimeout(()=>c.classList.remove('fast'),6600);
 }
-document.addEventListener('animationiteration',e=>{if(e.animationName==='pshout')e.target.textContent=SHOUT[++shout%SHOUT.length]});

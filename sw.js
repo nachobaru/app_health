@@ -1,7 +1,7 @@
 // Service worker: guarda la app para abrirla sin conexión.
 // Sube la versión cuando cambien los archivos para forzar la actualización.
-const CACHE = 'grizz-v26';
-const ASSETS = ['./', 'index.html', 'css/styles.css', 'css/tour.css', 'css/body.css', 'js/tour.js', 'js/cub.js', 'js/body.js', 'js/timed.js', 'js/progress.js', 'js/app.js', 'js/store.js', 'js/config.js', 'js/native.js', 'manifest.webmanifest', 'icons/logo.png', 'icons/bear-mark.png', 'icons/osezno.png', 'icons/press/oso.webp', 'icons/press/oso-cabeza.webp', 'icons/press/oso-boca.webp', 'icons/press/oso-brazo.webp', 'icons/press/osezno.webp', 'icons/press/osezno-cabeza.webp', 'icons/press/osezno-brazo.webp', 'icons/press/disco.webp', 'icons/favicon-32.png', 'icons/icon-192.png'];
+const CACHE = 'grizz-v27';
+const ASSETS = ['./', 'index.html', 'css/styles.css', 'css/tour.css', 'css/body.css', 'js/tour.js', 'js/cub.js', 'js/body.js', 'js/timed.js', 'js/progress.js', 'js/app.js', 'js/store.js', 'js/config.js', 'js/native.js', 'manifest.webmanifest', 'icons/logo.png', 'icons/bear-mark.png', 'icons/osezno.png', 'icons/press/oso.webp', 'icons/press/oso-cabeza.webp', 'icons/press/oso-boca.webp', 'icons/press/oso-brazo.webp', 'icons/press/oso-puno.webp', 'icons/press/osezno.webp', 'icons/press/osezno-cabeza.webp', 'icons/press/osezno-brazo.webp', 'icons/press/disco.webp', 'icons/favicon-32.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

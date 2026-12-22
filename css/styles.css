@@ -505,43 +505,46 @@ nav.tabs a[hidden]{display:none}
 .cconf{position:absolute;inset:0;pointer-events:none}
 .cconf i{position:absolute;left:var(--x);top:-14px;width:8px;height:13px;border-radius:2px;opacity:0;animation:cconf 2.2s var(--d) ease-in 2}
 @keyframes cconf{0%{opacity:1;transform:rotate(var(--r))}100%{opacity:0;transform:translateY(300px) rotate(calc(var(--r) + 540deg))}}
-/* Escena de press banca (icons/press): cada pieza va colocada en % sobre un lienzo de 1080×800 y gira sobre su articulación.
-   Una repetición dura --rep: baja, toca el pecho, sube con esfuerzo mientras el oso adulto le grita, y bloquea arriba. */
-.pressbox{position:relative;display:block;width:100%;padding:0;margin:12px 0 0;border:0;border-radius:20px;text-align:left;overflow:hidden;color:var(--ink);background:radial-gradient(70% 80% at 66% 48%,color-mix(in srgb,var(--acc) 46%,var(--card2)),transparent),color-mix(in srgb,var(--acc) 16%,var(--card2))}
-.pressbox::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8%;background:color-mix(in srgb,#000 26%,transparent)}
-.cpress{--rep:3.4s;position:relative;z-index:1;display:block;width:94%;margin:10px auto 8px;aspect-ratio:1080/800}
-.cpress img{position:absolute;height:auto;animation:var(--rep) linear infinite}
-.cpress .oso{left:2.50%;top:8.75%;width:38.98%}
-.cpress .oso-cabeza{left:16.85%;top:3.88%;width:28.52%;transform-origin:30.2% 77.5%}
-.cpress .oso-boca{left:31.67%;top:29.00%;width:10.00%;transform-origin:18.5% 24.3%}
-.cpress .oso-brazo{left:7.59%;top:40.25%;width:27.04%;transform-origin:3.4% 56.5%}
-.cpress .osezno{left:41.67%;top:65.38%;width:57.87%;transform-origin:49.6% 55.9%}
-.cpress .osezno-cabeza{left:42.96%;top:57.50%;width:18.89%;transform-origin:71.6% 90.4%}
-.cpress .osezno-brazo{left:59.81%;top:53.00%;width:14.26%;transform-origin:48.1% 99.5%}
-.cpress .disco{left:60.28%;top:29.00%;width:18.33%}
-.cpress .disco{animation-name:pbar}
-.cpress .osezno-brazo{animation-name:parm}
+/* Escena de press banca (icons/press), sin fondo: cada pieza va colocada en % sobre un lienzo de 1112×764 y gira sobre su articulación.
+   Una repetición dura --rep: el osezno baja, toca el pecho y sube con esfuerzo; el oso adulto le anima con el puño y lo celebra arriba. */
+.pressbox{display:block;width:100%;padding:0;margin:14px 0 0;border:0;background:none;color:inherit}
+header.hero:has(.pressbox)::before{display:none}
+.cpress{--rep:3.4s;position:relative;display:block;width:100%;aspect-ratio:1112/764}
+.cpress img{position:absolute;height:auto;animation:var(--rep) ease-in-out infinite}
+.cpress .poso{position:absolute;inset:0;transform-origin:81% 99%;animation:phop var(--rep) ease-in-out infinite}
+.cpress .pcab{position:absolute;inset:0;transform-origin:81.1% 37.4%;animation:pcoach var(--rep) ease-in-out infinite}
+.cpress .oso-puno{left:56.65%;top:5.76%;width:20.77%;transform-origin:79.7% 80.9%}
+.cpress .oso{left:63.04%;top:12.17%;width:34.26%}
+.cpress .oso-cabeza{left:67.54%;top:7.98%;width:20.14%;animation:none}
+.cpress .oso-boca{left:70.14%;top:29.32%;width:7.46%;transform-origin:84.3% 25.4%}
+.cpress .oso-brazo{left:78.33%;top:31.02%;width:20.50%;transform-origin:67.1% 20.6%}
+.cpress .osezno{left:0.72%;top:63.87%;width:53.42%;transform-origin:49.5% 54.8%}
+.cpress .osezno-cabeza{left:35.88%;top:57.33%;width:16.82%;transform-origin:55.1% 92.2%}
+.cpress .osezno-brazo{left:27.16%;top:46.47%;width:10.97%;transform-origin:49.2% 100.0%}
+.cpress .disco{left:23.20%;top:28.80%;width:15.92%}
+.cpress .disco{animation-name:pbar;animation-timing-function:linear}
+.cpress .osezno-brazo{animation-name:parm;animation-timing-function:linear}
 .cpress .osezno-cabeza{animation-name:pcub}
 .cpress .osezno{animation-name:pchest}
-.cpress .oso-cabeza{animation-name:pcoach}
 .cpress .oso-boca{animation-name:pjaw}
-.cpress .oso-brazo{animation-name:ppoint}
-@keyframes pbar{0%,6%,94%,100%{transform:none}14%{transform:translateY(8%)}34%{transform:translateY(60%)}40%,46%{transform:translateY(67.3%)}58%{transform:translateY(40%)}61%{transform:translate(.8%,37%)}64%{transform:translate(-.8%,36%)}67%{transform:translate(.8%,33%)}70%{transform:translate(-.6%,30%)}84%{transform:translateY(3%)}89%{transform:translateY(-1.5%)}}
-@keyframes parm{0%,6%,94%,100%{transform:none}14%{transform:scaleY(.92)}34%{transform:scaleY(.394)}40%,46%{transform:scaleY(.32)}58%{transform:scaleY(.596)}61%{transform:scaleY(.626)}64%{transform:scaleY(.636)}67%{transform:scaleY(.667)}70%{transform:scaleY(.697)}84%{transform:scaleY(.97)}89%{transform:scaleY(1.015)}}
-@keyframes pcub{0%,12%,94%,100%{transform:none}40%{transform:rotate(3deg)}52%{transform:rotate(-4deg)}61%{transform:rotate(-6deg)}64%{transform:rotate(-4.5deg)}67%{transform:rotate(-6deg)}70%{transform:rotate(-4.5deg)}86%{transform:rotate(1deg)}}
-@keyframes pchest{0%,10%,100%{transform:none}36%{transform:scaleY(1.025)}46%{transform:scaleY(1.01)}56%,70%{transform:scaleY(1.035)}88%{transform:none}}
-@keyframes pcoach{0%,100%{transform:rotate(-2deg)}38%{transform:rotate(3deg)}48%{transform:rotate(-2deg)}54%,58%{transform:rotate(4deg)}62%{transform:rotate(3deg)}66%,70%{transform:rotate(4.4deg)}88%{transform:rotate(-2deg)}94%{transform:rotate(1deg)}}
-@keyframes pjaw{0%,100%{transform:translate(-5%,-7%) rotate(-2deg)}38%{transform:translate(4%,-3%) rotate(-5deg)}48%{transform:translate(-8%,-10%) rotate(-7deg)}54%,58%{transform:translate(8%,10%) rotate(11deg)}62%{transform:translate(4%,0) rotate(-2deg)}66%,70%{transform:translate(8%,11%) rotate(12deg)}88%{transform:translate(-7%,-9%) rotate(-6deg)}94%{transform:translate(1%,-2%) rotate(-2deg)}}
-@keyframes ppoint{0%,40%,100%{transform:none}48%{transform:rotate(-6deg)}54%{transform:rotate(3deg)}61%{transform:rotate(-6deg)}66%{transform:rotate(3deg)}73%{transform:rotate(-5deg)}80%{transform:rotate(2deg)}90%{transform:none}}
-.pshout{position:absolute;z-index:2;left:46%;top:auto;bottom:73%;transform-origin:0 100%;max-width:40%;padding:7px 11px 6px;border-radius:12px 12px 12px 3px;background:var(--ink);color:var(--bg);font:800 clamp(17px,5.2vw,24px)/1 var(--disp);text-transform:uppercase;letter-spacing:.02em;animation:pshout var(--rep) linear infinite}
-@keyframes pshout{0%,50%{opacity:0;transform:scale(.6)}55%{opacity:1;transform:scale(1.08) rotate(-3deg)}58%,86%{opacity:1;transform:rotate(-3deg)}92%,100%{opacity:0;transform:scale(.9)}}
+.cpress .oso-puno{animation-name:ppump}
+.cpress .oso-brazo{animation-name:pelbow}
+@keyframes pbar{0%{transform:none}5%{transform:none}14%{transform:translate(0%,9.0%)}34%{transform:translate(0%,65.8%)}40%{transform:translate(0%,74.7%)}46%{transform:translate(0%,74.7%)}57%{transform:translate(0%,46.3%)}60%{transform:translate(.8%,42.6%)}63%{transform:translate(-.8%,41.1%)}66%{transform:translate(.8%,37.4%)}69%{transform:translate(-.6%,33.6%)}83%{transform:translate(0%,3.0%)}88%{transform:translate(0%,-2.2%)}94%{transform:none}100%{transform:none}}
+@keyframes parm{0%{transform:none}5%{transform:none}14%{transform:scale(1.026,.929)}34%{transform:scale(1.194,.477)}40%{transform:scale(1.22,.406)}46%{transform:scale(1.22,.406)}57%{transform:scale(1.136,.632)}60%{transform:scale(1.125,.661)}63%{transform:scale(1.121,.673)}66%{transform:scale(1.11,.703)}69%{transform:scale(1.099,.733)}83%{transform:scale(1.009,.976)}88%{transform:scale(1,1.018)}94%{transform:none}100%{transform:none}}
+@keyframes pcub{0%,12%,94%,100%{transform:none}40%{transform:rotate(2deg)}52%{transform:rotate(-3deg)}60%{transform:rotate(-5deg)}63%{transform:rotate(-3.5deg)}66%{transform:rotate(-5deg)}69%{transform:rotate(-3.5deg)}86%{transform:rotate(1deg)}}
+@keyframes pchest{0%,10%,88%,100%{transform:none}36%{transform:scaleY(1.02)}46%{transform:scaleY(1.005)}56%,70%{transform:scaleY(1.025)}}
+@keyframes phop{0%,8%,100%{transform:none}38%{transform:scaleY(.985)}45%{transform:scaleY(.975)}51%{transform:translateY(-1.6%) scaleY(1.01)}57%{transform:scaleY(.985)}63%{transform:translateY(-1.6%) scaleY(1.01)}69%{transform:scaleY(.985)}75%{transform:translateY(-1.6%) scaleY(1.01)}80%{transform:scaleY(.97)}87%{transform:translateY(-4%) scaleY(1.015)}94%{transform:scaleY(.98)}}
+@keyframes ppump{0%,100%{transform:rotate(-5deg)}20%{transform:rotate(-9deg)}45%{transform:rotate(-24deg)}51%{transform:rotate(3deg)}57%{transform:rotate(-20deg)}63%{transform:rotate(3deg)}69%{transform:rotate(-20deg)}75%{transform:rotate(3deg)}80%{transform:rotate(-14deg)}87%{transform:rotate(6deg)}94%{transform:rotate(1deg)}}
+@keyframes pelbow{0%,100%{transform:none}45%{transform:rotate(3deg)}51%{transform:rotate(-3deg)}57%{transform:rotate(3deg)}63%{transform:rotate(-3deg)}69%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}87%{transform:rotate(-5deg)}}
+@keyframes pjaw{0%,100%{transform:rotate(7deg)}25%{transform:rotate(9deg)}45%{transform:rotate(8deg)}51%{transform:rotate(-6deg)}57%{transform:rotate(7deg)}63%{transform:rotate(-6deg)}69%{transform:rotate(7deg)}75%{transform:rotate(-6deg)}80%{transform:rotate(5deg)}87%,92%{transform:rotate(-8deg)}}
+@keyframes pcoach{0%,100%{transform:none}25%{transform:rotate(-2deg)}45%{transform:rotate(-4deg)}51%{transform:rotate(1deg)}57%{transform:rotate(-4deg)}63%{transform:rotate(1deg)}69%{transform:rotate(-4deg)}75%{transform:rotate(1deg)}80%{transform:rotate(-2deg)}87%{transform:rotate(4deg)}94%{transform:rotate(2deg)}}
 .cpress.fast{--rep:2.2s}
 .presshead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-right:52px}
 .presshead .big{font-size:clamp(58px,18vw,76px)}
 .presshead .big small{font-size:.36em}
 .presshead p{margin:0 0 4px!important}
 .presshead .prpill{background:var(--acc);color:var(--accInk);font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px;white-space:nowrap;margin-bottom:6px!important}
-@media(prefers-reduced-motion:reduce){.cpress img,.cpress .pshout,.cubm,.cubm *,.ctk *,.cconf i{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.cpress img,.cpress .poso,.cpress .pcab,.cubm,.cubm *,.ctk *,.cconf i{animation:none!important}}
 .kick{margin:0 0 4px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .sunstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
 .sunstats div{background:var(--card2);border-radius:14px;padding:10px 12px}
