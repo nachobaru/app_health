@@ -1,5 +1,6 @@
 import * as store from './store.js';
 import * as native from './native.js';
+import {cubHero,cubTap,cubTrack,cubTimer,cubDone,cubParty} from './cub.js';
 import {showTour,tourSeen,tourOpen} from './tour.js';
 import {cub} from './cub.js';
 
@@ -407,7 +408,7 @@ const trSeg=()=>`<div class="seg trseg">${[['gym','Musculación'],['tabata','TAB
 function viewTraining(){
  if(trMode==='gym')return viewGymRoot();
  const P=S.training.presets;
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>Temporizador TABATA</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>Temporizador TABATA</p>${cubHero('trota')}</div>
   <div style="text-align:right"><div class="big">${P.length}<small>rutinas</small></div></div></div></div></header>
  <main class="wrap lift">${trSeg()}
   ${P.map(p=>`<div class="card"><div class="preset"><div><div class="pn">${esc(p.name)}</div><div class="chips"><span class="chip">${p.work}s trabajo</span><span class="chip">${p.rest}s descanso</span><span class="chip">${p.rounds} rondas × ${p.sets} ${p.sets===1?'serie':'series'}</span><span class="chip">${mmss(totalSecs(p))} total</span></div>
@@ -439,8 +440,8 @@ function tick(){
  if(!T)return;const now=performance.now();
  if(T.run){T.left-=(now-T.last)/1000;
   const sec=Math.ceil(T.left);if(sec<=3&&sec>0&&T.lastBeep!==sec){T.lastBeep=sec;beep(880,.1)}
-  if(T.left<=0){T.i++;T.lastBeep=null;if(T.i>=T.ph.length){finishTimer();return}T.left+=T.ph[T.i].s;beep(T.ph[T.i].k==='work'?1320:520,.35,.35)}}
- T.last=now;drawTimer();T.raf=requestAnimationFrame(tick);
+  if(T.left<=0){T.i++;T.lastBeep=null;if(T.i>=T.ph.length){const p=T.p;finishTimer();if(p.rounds){$('.toast')?.classList.remove('show');cubParty(p.name,`${p.sets*p.rounds} rondas · ${mmss(totalSecs(p))} de trabajo`)}return}T.left+=T.ph[T.i].s;beep(T.ph[T.i].k==='work'?1320:520,.35,.35)}}
+ T.last=now;drawTimer();cubTimer($('#timer'),T.ph[T.i].k,T.run);T.raf=requestAnimationFrame(tick);
 }
 function drawTimer(){
  const el=$('#timer');if(!el||!T)return;const c=T.ph[T.i],nx=T.ph[T.i+1];
@@ -519,7 +520,7 @@ function viewGymRoot(){
  const week=L.filter(s=>s.date>=ws).length,month=L.filter(s=>s.date.startsWith(t.slice(0,7))).length;
  const lastOf=id=>{for(let i=L.length-1;i>=0;i--)if(L[i].r===id)return L[i].date;return null};
  const lv=S.training.live;
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>Musculación</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Training</h1><p>Musculación</p>${cubHero('flexiones',week)}</div>
   <div style="text-align:right"><div class="big">${week}<small>${week===1?'entreno':'entrenos'}</small></div><p style="margin:2px 0 0">esta semana</p></div></div></div></header>
  <main class="wrap lift">${trSeg()}
   ${lv?`<div class="card live"><div class="preset"><div><div class="tlabel" style="color:var(--accInk);opacity:.8">Sesión en curso</div><div class="pn">${esc(lv.name)}</div>
@@ -564,7 +565,7 @@ function viewRoutineEdit(r){
 }
 function viewSession(){
  const lv=S.training.live,done=lv.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),tot=lv.ex.reduce((a,e)=>a+e.sets.length,0);
- return subHero(lv.name,`${done}/${tot} series hechas`,`<div><div class="big" id="elapsed"><span>${mmss(Math.floor((Date.now()-lv.start)/1000))}</span></div></div>`,'‹ Salir (sigue en curso)')+`
+ return subHero(lv.name,`${done}/${tot} series hechas`,`<div><div class="big" id="elapsed"><span>${mmss(Math.floor((Date.now()-lv.start)/1000))}</span></div></div>`,'‹ Salir (sigue en curso)')+cubTrack(lv.id,done,tot)+`
  <main class="wrap lift">
   ${lv.ex.map((e,i)=>{const l=lastSets(e.x),fin=e.sets.length&&e.sets.every(s=>s.done);return `<div class="card ${fin?'exdone':''}"><div class="exhead">${thumb(e.x)}<div><button class="exname" data-info="${e.x}">${esc(exName(e))}</button>
     <div class="mute" style="font-size:13px;font-weight:600">${l?`Última vez (${dmy(l.date)}): ${setsTxt(l.sets)}`:'Primera vez: apunta tu marca'}${e.rest?` · descanso ${e.rest}s`:''}</div></div></div>
@@ -581,7 +582,7 @@ function viewSession(){
 function viewSessionDetail(ss){
  const vol=sessVol(ss),reps=ss.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(num(s.reps)||0),0),0);
  const fresh=gv.fresh;
- return subHero(ss.name,`${parse(ss.date).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}`,`<div><div class="big">${dur(ss)}<small>min</small></div>${fresh?'<p style="margin:2px 0 0">¡Entreno completado!</p>':''}</div>`)+`
+ return subHero(ss.name,`${parse(ss.date).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}`,`<div><div class="big">${dur(ss)}<small>min</small></div>${fresh?'<p style="margin:2px 0 0">¡Entreno completado!</p>':''}</div>`)+(fresh?cubDone(`${sessSets(ss)} ${sessSets(ss)===1?'serie':'series'} en ${dur(ss)} min. Ahora come, bebe y descansa, que también cuenta.`):'')+`
  <main class="wrap lift">
   <div class="card"><div class="stats"><div class="stat"><span>Series</span><b>${sessSets(ss)}</b></div><div class="stat"><span>Repeticiones</span><b>${reps}</b></div><div class="stat"><span>Volumen</span><b>${kgf(Math.round(vol))}</b><span>kg levantados</span></div></div></div>
   ${ss.ex.map(e=>`<div class="card"><div class="exhead">${thumb(e.x)}<button class="exname" data-info="${e.x}">${esc(exName(e))}</button></div>
@@ -1220,6 +1221,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-open],[data-hist]');if(!b)return;const d=b.dataset;
  if(nutriClick(b,d,e))return;
  if(gymClick(b,d))return;
+ if(d.cubtap!=null){toast(cubTap(b));return}
  if(b.id==='gear'){openSheet();return}
  if(b.id==='fab'){openHabitSheet();return}
  if(d.pal){setPalette(d.pal);return}
