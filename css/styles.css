@@ -150,6 +150,9 @@ nav.tabs a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .timer .next{font-size:15px;font-weight:600;opacity:.85}
 .toast{position:fixed;left:50%;bottom:calc(var(--dock) + 14px);transform:translateX(-50%);background:var(--acc);color:var(--accInk);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
+.toast.act{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 16px;white-space:nowrap}
+.toast.act.show{pointer-events:auto}
+.toast button{border:0;border-radius:9px;min-height:44px;padding:0 14px;background:color-mix(in srgb,var(--accInk) 14%,transparent);color:inherit;font:inherit;font-weight:800}
 .sheet{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{background:var(--bg);width:100%;max-width:620px;border-radius:24px 24px 0 0;padding:20px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
 .sync{font-size:12px;opacity:.85;font-weight:600}
@@ -630,3 +633,12 @@ header.hero:has(.pressbox)::before{display:none}
 .exbody{max-width:280px;margin:0 auto}
 /* Calendario del hábito de entrenar: punto en los días con ejercicio apuntado */
 .cal button.det::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+
+/* entreno en curso: menú de opciones y mantener pulsado para terminar */
+.exmore{width:44px;height:44px;align-self:start;margin:-6px -8px 0 0;display:grid;place-items:center}
+.exmore svg{width:22px;height:22px}
+.holdfin{position:relative;overflow:hidden;width:100%;min-height:58px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--card2);color:var(--ink);isolation:isolate}
+.holdfin::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--acc) 38%,var(--card2));box-shadow:inset 0 -5px var(--acc);transform:scaleX(0);transform-origin:left;transition:transform .2s ease}
+.holdfin.on::before{transform:scaleX(1);transition:transform 1s linear}
+.holdfin .hf2,.holdfin.on .hf1{display:none}
+.holdfin.on .hf2{display:inline}
