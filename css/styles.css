@@ -217,6 +217,41 @@ header.hero::before{content:"";position:absolute;right:-48px;top:-28px;width:min
 .tsub{font-size:13px;font-weight:700;margin-top:6px;color:var(--mute)}
 .tsub.down{color:var(--good)}.tsub.up{color:var(--bad)}
 .tile .ring{width:96px;height:96px}
+body[data-tab=inicio] .hello{margin-top:2px}
+body[data-tab=inicio] header.hero{padding-bottom:10px}
+.hmb{position:relative;display:flex;flex-direction:column}
+.hmb h2{margin:0;color:var(--ink);font:800 24px/1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.hmb h2 a{color:inherit;text-decoration:none}
+.hmb h2 a::after{content:"";position:absolute;inset:0;z-index:1}
+.hmb button,.hmb a.btn{position:relative;z-index:2}
+.hmtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
+.hmnote{margin:10px 0 0;color:var(--mute)}
+.hmbtn{width:100%;margin-top:12px;padding-left:6px;padding-right:6px;font-size:15px;white-space:nowrap}
+.hmhabits{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px 6px;margin-top:16px}
+.hmhabits button{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:600;line-height:1.25}
+.hmhabits i{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--hc);color:var(--hc);transition:background-color .2s,transform .12s}
+.hmhabits button:active i{transform:scale(.92)}
+.hmhabits svg{width:28px;height:28px}
+.hmhabits .on i{background:var(--hc);color:#17120f}
+.hmhabits .no i{border-color:var(--line);color:var(--mute)}
+.hmhabits span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.hmrisk{margin:16px 0 0;font-size:14px;color:var(--mute)}
+.hmrisk b{color:var(--ink)}
+.hmtrain{background:var(--acc);color:var(--accInk);min-height:200px;overflow:hidden}
+.hmtx{width:calc(100% - 196px);min-width:128px;flex:1;display:flex;flex-direction:column;align-items:flex-start}
+.hmtrain h2{color:inherit;font-size:54px;line-height:.9;margin-right:96px;overflow-wrap:break-word}
+.hmtrain h2.sm{font-size:32px;line-height:.95}
+.hmtrain h2.xs{font-size:26px;line-height:1}
+.hmtrain p{margin:8px 0 12px;font-weight:600;font-size:15px;line-height:1.3}
+.hmtrain .btn{margin-top:auto;background:var(--accInk);color:var(--acc);text-decoration:none}
+.hmosc{position:absolute!important;right:8px;bottom:0;width:min(200px,146px*var(--ar));padding:0;border:0;background:none}
+.hmmore{position:absolute!important;right:8px;top:8px;min-height:44px;padding:0 12px;border:0;background:none;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.hmspark{flex:1;min-height:20px}
+.hmspark svg{height:44px!important}
+.hmring{position:relative;flex:1;display:grid;place-items:center;padding-top:12px}
+.hmring svg{width:116px;height:116px}
+.hmring p{position:absolute;margin:12px 0 0;text-align:center;font-size:12px;line-height:1.2;color:var(--mute)}
+.hmring b{display:block;font:800 34px/.95 var(--disp);color:var(--ink)}
 /* ---------- botón flotante ---------- */
 .fab{position:fixed;right:max(18px,calc(50% - 292px));bottom:calc(var(--dock) + 14px);width:62px;height:62px;border-radius:20px;border:0;background:var(--acc);color:var(--accInk);display:grid;place-items:center;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--acc) 70%,transparent);z-index:6;animation:fabin .4s .2s cubic-bezier(.2,.8,.2,1) both}
 .fab svg{width:28px;height:28px}

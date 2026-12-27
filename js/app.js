@@ -316,12 +316,12 @@ function viewBadges(){
  return `<div class="card"><h2>Logros <span class="sub">${n}/${BADGES.length}</span></h2><div class="medals">${BADGES.map(([k,name])=>`<button class="mcell" data-badge="${k}">${medal(k,!!B[k])}<span>${esc(name)}</span></button>`).join('')}</div></div>`;
 }
 // Tarjeta de "nunca dos seguidos": los hábitos que ayer se escaparon y hoy aún no están.
-function viewRisk(compact){
+function viewRisk(){
  const all=S.habits.habits.filter(hAtRisk),R=all.filter(h=>!flex(h)),F=all.find(flex);
  const go=F?`<div class="card cubcard risk"><div><h2>Hoy toca entrenar</h2><p>${trainLeft(F)}</p></div></div>`:'';
  if(!R.length)return go;
  const names=R.map(h=>`<b>${esc(h.name)}</b>`),list=names.length===1?names[0]:names.slice(0,-1).join(', ')+' y '+names.at(-1);
- return go+`<div class="card cubcard risk"><div><h2>Nunca dos seguidos</h2><p>Ayer se te escapó ${list}. Un fallo es un accidente; dos, el inicio de otro hábito. <b>Hoy sí.</b></p>${compact||!native.isNative?'':`<p class="mute" style="font-size:13px;margin:6px 0 0">Te lo recordaré también a las ${aftTime()}.</p>`}</div></div>`;
+ return go+`<div class="card cubcard risk"><div><h2>Nunca dos seguidos</h2><p>Ayer se te escapó ${list}. Un fallo es un accidente; dos, el inicio de otro hábito. <b>Hoy sí.</b></p>${!native.isNative?'':`<p class="mute" style="font-size:13px;margin:6px 0 0">Te lo recordaré también a las ${aftTime()}.</p>`}</div></div>`;
 }
 // Resumen de la semana: el domingo (semana en curso) y el lunes (semana pasada) se avisa en Hoy hasta abrirlo.
 function sumWeek(){const t=today(),dow=(parse(t).getDay()+6)%7;return dow===6?wkOf(t):dow===0?addDays(wkOf(t),-7):null}
@@ -1570,34 +1570,75 @@ function download(name,text,type){const url=URL.createObjectURL(new Blob([text],
 
 // ---------- inicio ----------
 function greeting(){const h=new Date().getHours();return h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches'}
-// De noche duermen, cada uno en su cama, por la mañana salen de la cueva y el resto del día corren.
-function inicioScene(){
- const h=new Date().getHours();
- return h<6||h>=21?sceneBtn('noche','El oso y el osezno duermen, cada uno en su cama'):h<14?sceneBtn('manana','Los osos salen de la cueva y se estiran'):sceneBtn('correr','Los dos osos corren');
-}
 function spark(arr){
  if(arr.length<2)return '';const W=300,H=70,vs=arr.map(p=>p.v),lo=Math.min(...vs)-.3,hi=Math.max(...vs)+.3;
  const pts=arr.map((p,i)=>[i/(arr.length-1)*W,(hi-p.v)/(hi-lo)*(H-8)+4]);const l=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');
  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:70px;display:block;margin-top:8px"><path class="fadein" d="${l}L${W},${H}L0,${H}Z" fill="var(--acc)" opacity=".14"/><path class="draw" pathLength="1" d="${l}" fill="none" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
 }
+// Título de bloque: enlaza a su sección y hace tocable todo el bloque salvo los botones.
+const hmHead=(k,n)=>`<h2><a href="#${k}">${n}</a></h2>`;
+// Marcar o desmarcar con un toque; "no cumplido" se apunta en Hábitos.
+function homeHabits(){
+ const H=S.habits.habits,t=today(),D=dayState(),best=topStreak(H);
+ if(!H.length)return `<section class="card hmb">${hmHead('habitos','Hábitos')}<p class="hmnote">Elige algo que quieras repetir cada día y márcalo aquí con un toque.</p><button class="btn hmbtn" data-gonewhabit="1">Crear un hábito</button></section>`;
+ const miss=H.filter(h=>!flex(h)&&hAtRisk(h)),names=miss.map(h=>esc(h.name)),list=names.length>1?names.slice(0,-1).join(', ')+' y '+names.at(-1):names[0];
+ return `<section class="card hmb"><div class="hmtop">${hmHead('habitos','Hábitos')}<span>${best.n?`<span class="flame">${FLAME} ${best.n}</span> ${best.u} · `:''}${D.rest?'hoy puedes descansar':`${D.done} de ${D.total}`}</span></div>
+  <div class="hmhabits" style="--n:${Math.min(4,H.length)}">${H.map(h=>{const on=!!h.done[t],no=hMiss(h,t);
+   return `<button data-tog="${h.id}" class="${on?'on':no?'no':''}" style="--hc:${h.color}" aria-pressed="${on}" aria-label="${esc(h.name)}${no?', no cumplido hoy':''}"><i>${on?ico('check',3):no?XMARK:ico(h.icon)}</i><span>${esc(h.name)}</span></button>`}).join('')}</div>
+  ${miss.length?`<p class="hmrisk"><b>Nunca dos seguidos.</b> Ayer se te ${miss.length>1?'escaparon':'escapó'} ${list}. Hoy sí.</p>`:''}</section>`;
+}
+// La escena sigue el día: salen de la cueva por la mañana, estiran tras entrenar y de noche duermen.
+function homeScene(){
+ const h=new Date().getHours(),done=trainedOn(today());
+ return S.training.live?sceneBtn('sentadilla','El osezno hace sentadillas y el oso lo anima','hmosc')
+  :h<6||h>=21?sceneBtn('noche','El oso y el osezno duermen, cada uno en su cama','hmosc')
+  :done?sceneBtn('estirar','Los dos osos estiran después de entrenar','hmosc')
+  :h<11?sceneBtn('manana','Los osos salen de la cueva y se estiran','hmosc')
+  :sceneBtn('dominadas','El osezno hace dominadas y el oso lo anima','hmosc');
+}
+function homeTrainSub(r){
+ const h=trainHabit();
+ if(trainedOn(today()))return 'Hoy ya has entrenado. Esta es la próxima.';
+ if(h){const{d,g}=trainWeek(h);return d>=g?'Meta de la semana cumplida':flex(h)&&hAtRisk(h)?'Hoy toca: esta semana no queda margen':`Entreno ${d+1} de ${g} esta semana`}
+ if(!r)return '';
+ const last=routineLast(r.id);return last?`La última vez, ${ago(last)}`:'Sin estrenar';
+}
+function homeTrain(){
+ const lv=S.training.live,r=lv?null:nextRoutine(),p=lv||r?null:S.training.presets[0];
+ const name=lv?lv.name:r?r.name||'Rutina':p?p.name:'Training';
+ const sub=lv?`Sesión en curso: ${lv.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done).length,0)} de ${lv.ex.reduce((a,e)=>a+e.sets.length,0)} series`:r?homeTrainSub(r):p?`TABATA de ${mmss(totalSecs(p))} min`:'Crea tu primera rutina';
+ const go=lv?'<button class="btn" data-gresume="1">Continuar</button>':r?`<button class="btn" data-gstart="${r.id}">Empezar</button>`:p?`<button class="btn" data-play="${p.id}">Empezar</button>`:'<a class="btn" href="#training">Ir a Training</a>';
+ return `<section class="card hmb hmtrain">${homeScene()}<h2 class="${name.length>15?'xs':name.length>8?'sm':''}"><a href="#training">${esc(name)}</a></h2><div class="hmtx"><p>${esc(sub)}</p>${go}</div>${lv?'':'<button class="hmmore" data-homemore="1">Otro entreno</button>'}</section>`;
+}
+// Todo lo que se puede empezar desde Inicio: el resto de rutinas, los TABATA y lo hecho fuera de la app.
+function openHomeTrain(){
+ const row=(name,sub,act)=>`<li class="trrow"><button class="trname" ${act}><b>${esc(name)}</b><small>${sub}</small></button><button class="play soft" ${act} aria-label="Empezar ${esc(name)}">${PLAY}</button></li>`;
+ const R=S.training.routines.filter(r=>r.ex.length),P=S.training.presets;
+ openSmall('Otro entreno',`<ul class="list">${R.map(r=>{const d=routineLast(r.id);return row(r.name||'Rutina',d?ago(d):'sin estrenar',`data-gstart="${r.id}"`)}).join('')}${P.map(p=>row(p.name,`TABATA · ${mmss(totalSecs(p))} min`,`data-play="${p.id}"`)).join('')}</ul>${LOGBTN}`);
+}
+function homeWeight(){
+ const t=today(),arr=wSeries(),st=wStats(arr),now=S.weight.entries[t];
+ return `<section class="card hmb">${hmHead('peso','Peso')}<div class="tnum2">${st?fmt(st.last.v):'–'}<small>kg</small></div>
+  <div class="tsub ${st&&st.week<0?'down':st&&st.week>0?'up':''}">${st&&st.week!=null?sgn(st.week)+' kg esta semana':st?'Último: '+ago(st.last.d):'Sin registros'}</div>
+  <div class="hmspark">${spark(arr.filter(x=>x.d>=addDays(t,-29)))}</div><button class="btn plain hmbtn" data-homekg="1">${now==null?'Anotar hoy':'Cambiar'}</button></section>`;
+}
+function openHomeWeight(){
+ const t=today(),v=S.weight.entries[t]??wStats(wSeries())?.last.v??'';
+ openSmall('Peso de hoy',`<form id="wform" class="wform"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" aria-label="Peso en kilos" value="${v}" style="grid-column:1/-1" required><input id="wdate" type="hidden" value="${t}"><button class="btn" type="submit">Guardar</button></form>`);
+ const i=$('#wkg');i.focus();i.select();
+}
+function homeFood(){
+ const g=nGoal().kcal,k=dayTot(today()).k,left=Math.round(g-k),R=50,C=2*Math.PI*R,over=left<0;
+ return `<section class="card hmb">${hmHead('nutricion','Nutrición')}
+  <div class="hmring"><svg viewBox="0 0 116 116" aria-hidden="true"><circle cx="58" cy="58" r="${R}" fill="none" stroke="var(--line)" stroke-width="11"/>${k>0?`<circle class="ringfill" cx="58" cy="58" r="${R}" fill="none" stroke="${over?'var(--bad)':'var(--acc2)'}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(C*Math.min(1,k/g)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 58 58)"/>`:''}</svg><p><b>${Math.abs(left).toLocaleString('es-ES',{useGrouping:'always'})}</b>${over?'kcal de más':'kcal quedan'}</p></div>
+  <button class="btn plain hmbtn" data-homefood="1">Añadir comida</button></section>`;
+}
+// Comida del día según la hora, para abrir el buscador ya en su sitio.
+const mealNow=()=>{const h=new Date().getHours();return h<12?'de':h<16?'co':h<20?'me':'ce'};
 function viewInicio(){
- const t=today(),arr=wSeries(),st=wStats(arr),H=S.habits.habits,D=dayState();
- const todayV=S.weight.entries[t],last30=arr.filter(x=>x.d>=addDays(t,-29));
- const best=topStreak(H);
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
-  <div><div class="hello">${greeting()}</div><p>${(()=>{const pend=D.pend;return D.full?'Día completo':D.rest?'Hoy puedes descansar':H.length&&!pend?'Día cerrado':H.length?`${pend} ${pend===1?'hábito pendiente':'hábitos pendientes'}`:'Empieza creando un hábito'})()}</p></div></div>${inicioScene()}</div></header>
- <main class="wrap lift">
-  ${tabOn('peso')||tabOn('habitos')?`<div class="duo ${tabOn('peso')&&tabOn('habitos')?'':'solo'}">${tabOn('peso')?`
-   <a class="card tile" href="#peso"><div class="tlabel">Peso</div><div class="tnum2">${st?fmt(st.last.v):'–'}<small>kg</small></div>
-    <div class="tsub ${st&&st.week<0?'down':st&&st.week>0?'up':''}">${st&&st.week!=null?sgn(st.week)+' kg semana':st?'último registro':'sin registros'}</div>${spark(last30)}</a>`:''}${tabOn('habitos')?`
-   <a class="card tile" href="#habitos"><div class="tlabel">Hábitos hoy</div><div class="ring-row" style="margin-top:6px">${ringSvg(D.p,'var(--acc)')}</div>
-    <div class="tsub"><span class="flame">${FLAME} ${best.n}</span> ${best.u} de racha</div></a>`:''}
-  </div>`:''}
-  ${todayV==null&&tabOn('peso')?`<div class="card"><h2>Peso de hoy</h2><form id="wform" class="hstack"><input id="wkg" type="number" inputmode="decimal" step="0.1" min="20" max="350" placeholder="kg" value="${st?st.last.v:''}" style="width:120px" required><input id="wdate" type="hidden" value="${t}"><button class="btn" type="submit">Guardar</button></form></div>`:''}
-  ${tabOn('habitos')?viewRisk(true):''}
-  ${tabOn('habitos')?`<div class="card"><h2>Hoy <span class="sub">${D.done}/${D.total}</span></h2>${H.length?`<ul class="list">${H.map(h=>{const on=!!h.done[t],no=hMiss(h,t);return `<li><span class="hico" style="background:${h.color};width:36px;height:36px;border-radius:11px">${ico(h.icon)}</span><span class="grow"><b>${esc(h.name)}</b><br><span class="hmeta"><span class="flame">${FLAME} ${streakOf(h).n}${flex(h)?' sem':''}</span>${flex(h)?`<span>${hWeekDone(h,wkOf(t))}/${hWeekGoal(h,wkOf(t))} esta semana</span>`:''}</span></span><span class="hbtns">${flex(h)&&!no&&(on||!hDue(h))?'':`<button class="nope ${no?'on':''}" style="width:36px;height:36px" data-nope="${h.id}" aria-label="No cumplido hoy" aria-pressed="${no}">${XMARK}</button>`}<button class="check ${on?'on':''}" style="width:44px;height:44px;${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy" aria-pressed="${on}">${ico('check',3)}</button></span></li>`}).join('')}</ul>`:`<p class="mute" style="margin:0">Aún no tienes hábitos. <a href="#habitos" style="color:var(--acc);font-weight:700">Crear uno</a></p>`}</div>`:''}
-  ${tabOn('training')?`<div class="card"><h2>Entrenar</h2>${S.training.live?`<p style="margin:0 0 10px"><button class="btn" data-gresume="1" style="width:100%">Continuar: ${esc(S.training.live.name)}</button></p>`:''}${S.training.routines.length?`<div class="hstack" style="margin-bottom:10px">${S.training.routines.map(r=>`<button class="btn" data-gstart="${r.id}" style="display:inline-flex;align-items:center;gap:8px">${ico('pesa')}${esc(r.name)}</button>`).join('')}</div>`:''}<div class="hstack">${S.training.presets.map(pr=>`<button class="btn ghost" data-play="${pr.id}" style="display:inline-flex;align-items:center;gap:8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${esc(pr.name)} · ${mmss(totalSecs(pr))}</button>`).join('')}</div>${LOGBTN}</div>`:''}
- </main>`;
+ const duo=(tabOn('peso')?homeWeight():'')+(tabOn('nutricion')?homeFood():'');
+ return `<header class="hero"><div class="wrap">${GEAR}<h1 class="vh">Inicio</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p><div class="hello">${greeting()}</div></div></header>
+ <main class="wrap lift home">${tabOn('habitos')?homeHabits():''}${tabOn('training')?homeTrain():''}${duo?`<div class="duo ${tabOn('peso')&&tabOn('nutricion')?'':'solo'}">${duo}</div>`:''}</main>`;
 }
 
 // ---------- render y eventos ----------
@@ -1669,7 +1710,7 @@ window.addEventListener('hashchange',()=>{$('#sheet2')?.remove();stopScan();qf=n
 document.addEventListener('submit',e=>{
  e.preventDefault();const id=e.target.id;
  if(id==='lform'){const em=$('#lemail').value.trim();const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Enviando…';store.signIn(em).then(()=>{loginSent=em;render()}).catch(err=>{btn.disabled=false;btn.textContent='Enviarme un enlace de acceso';toast('No se pudo enviar: '+(err.message||'error'))})}
- if(id==='wform'){const v=parseFloat($('#wkg').value.replace(',','.')),d=$('#wdate').value||today();if(!(v>20&&v<350))return toast('Introduce un peso válido');S.weight.entries[d]=Math.round(v*10)/10;save('weight');render();toast('Peso guardado: '+fmt(v)+' kg')}
+ if(id==='wform'){const v=parseFloat($('#wkg').value.replace(',','.')),d=$('#wdate').value||today();if(!(v>20&&v<350))return toast('Introduce un peso válido');S.weight.entries[d]=Math.round(v*10)/10;save('weight');$('#sheet')?.remove();render();toast('Peso guardado: '+fmt(v)+' kg')}
  if(id==='hform'){const n=$('#hname').value.trim();if(!n)return;S.habits.habits.push({id:uid(),name:n,color:newColor,icon:newIcon,goal:newGoal,created:today(),done:{}});save('habits');$('#sheet')?.remove();render();toast('Hábito creado. ¡A por la racha!')}
  if(id==='fsform'){runOff();$('#fq')?.blur();return}
  if(id==='scanform'){const c=$('#scode').value;stopScan();onCode(c);return}
@@ -1817,7 +1858,11 @@ document.addEventListener('click',async e=>{
  else if(b.id==='remoff'){await native.disableReminders();refreshRemSt();toast('Recordatorio desactivado')}
  else if(b.id==='remexact'){await native.openExactAlarmSettings()}
  else if(b.id==='notif'){const note=$('#remnote');try{if(!('Notification' in window))throw 0;const r=await Notification.requestPermission();if(r!=='granted')throw 0;scheduleNotif();note.textContent='Avisos activados: te avisaré a las '+S.habits.reminder+' mientras tengas la app abierta en este navegador.'}catch(err){note.textContent='Este navegador no permite avisos desde aquí. Usa "Añadir al calendario": funciona aunque la app esté cerrada.'}}
- else if(d.play){startTimer(S.training.presets.find(x=>x.id===d.play))}
+ else if(d.homemore)openHomeTrain();
+ else if(d.homekg)openHomeWeight();
+ else if(d.homefood){nDate=null;loadGen();openFoodSheet(mealNow())}
+ else if(d.gonewhabit)location.hash='habitos';
+ else if(d.play){$('#sheet')?.remove();startTimer(S.training.presets.find(x=>x.id===d.play))}
  else if(d.edit){$('#sheet')?.remove();editing=d.edit;gv={k:'tabata'};delArm=null;animNext=true;render();window.scrollTo(0,0)}
  else if(b.id==='pcancel'){editing=null;gv=null;delArm=null;render();window.scrollTo(0,0)}
  else if(b.id==='pdel'){if(delArm!==editing){delArm=editing;render();return}S.training.presets=S.training.presets.filter(x=>x.id!==editing);editing=null;gv=null;delArm=null;save('training');animNext=true;render();window.scrollTo(0,0);toast('Rutina borrada')}
