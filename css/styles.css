@@ -565,7 +565,10 @@ header.hero:has(.pressbox)::before{display:none}
 .cubcard .cub{width:84px;height:84px;margin:-6px -4px -8px -6px}
 .ringcub{width:76px;height:76px;margin:-8px -6px -8px auto}
 .cubhead .cub{width:92px;height:92px;margin:-8px 0}
-.cele-art{width:180px;height:150px}
+.cele-art{width:auto;height:auto;margin:0 0 12px;display:flex;justify-content:center}
+.cele-art .medal{position:relative}
+.cele-art .medal.big{width:104px;height:104px}
+.cele-art .medal.big b{font-size:36px}
 .cele-art .cub{width:150px;height:150px}
 /* récords, progreso y sugerencias por ejercicio */
 .sug{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--card2)}

@@ -3,7 +3,6 @@ import * as store from './store.js';
 import * as native from './native.js';
 import {pressScene,pressTap,sceneBtn,sceneTap,cubTrack,cubTimer,cubDone,cubParty} from './cub.js';
 import {showTour,tourSeen,tourOpen} from './tour.js';
-import {cub} from './cub.js';
 import {MUSCLES,works,levels,bodyMap,muscleAt} from './body.js';
 import * as prog from './progress.js';
 
@@ -306,7 +305,7 @@ const medal=(k,on,big)=>{const b=BADGES.find(x=>x[0]===k);return `<span class="m
 function celebrate(ks){
  $('#cele')?.remove();const k=ks[0],b=BADGES.find(x=>x[0]===k);if(!b)return;
  const el=document.createElement('div');el.id='cele';el.className='cele';
- el.innerHTML=`<div class="cele-box" role="dialog" aria-label="Logro desbloqueado"><div class="cele-art">${cub('orgullo')}${medal(k,true,true)}</div><p class="cele-k">Logro desbloqueado</p><h2>${esc(b[1])}</h2><p>${esc(b[2])}</p>${ks.length>1?`<p class="mute" style="font-size:13px">Y ${ks.length-1} más en Hábitos → Logros.</p>`:''}<button class="btn" id="celeok">¡Grrr!</button></div>`;
+ el.innerHTML=`<div class="cele-box" role="dialog" aria-label="Logro desbloqueado"><div class="cele-art">${medal(k,true,true)}</div><p class="cele-k">Logro desbloqueado</p><h2>${esc(b[1])}</h2><p>${esc(b[2])}</p>${ks.length>1?`<p class="mute" style="font-size:13px">Y ${ks.length-1} más en Hábitos → Logros.</p>`:''}<button class="btn" id="celeok">¡Grrr!</button></div>`;
  document.body.appendChild(el);beep(990,.12,.15);setTimeout(()=>beep(1320,.18,.15),140);
 }
 function viewBadges(){
@@ -316,10 +315,10 @@ function viewBadges(){
 // Tarjeta de "nunca dos seguidos": los hábitos que ayer se escaparon y hoy aún no están.
 function viewRisk(compact){
  const all=S.habits.habits.filter(hAtRisk),R=all.filter(h=>!flex(h)),F=all.find(flex);
- const go=F?`<div class="card cubcard risk">${cub('animo')}<div><h2>Hoy toca entrenar</h2><p>${trainLeft(F)}</p></div></div>`:'';
+ const go=F?`<div class="card cubcard risk"><div><h2>Hoy toca entrenar</h2><p>${trainLeft(F)}</p></div></div>`:'';
  if(!R.length)return go;
  const names=R.map(h=>`<b>${esc(h.name)}</b>`),list=names.length===1?names[0]:names.slice(0,-1).join(', ')+' y '+names.at(-1);
- return go+`<div class="card cubcard risk">${cub('animo')}<div><h2>Nunca dos seguidos</h2><p>Ayer se te escapó ${list}. Un fallo es un accidente; dos, el inicio de otro hábito. <b>Hoy sí.</b></p>${compact||!native.isNative?'':`<p class="mute" style="font-size:13px;margin:6px 0 0">Te lo recordaré también a las ${aftTime()}.</p>`}</div></div>`;
+ return go+`<div class="card cubcard risk"><div><h2>Nunca dos seguidos</h2><p>Ayer se te escapó ${list}. Un fallo es un accidente; dos, el inicio de otro hábito. <b>Hoy sí.</b></p>${compact||!native.isNative?'':`<p class="mute" style="font-size:13px;margin:6px 0 0">Te lo recordaré también a las ${aftTime()}.</p>`}</div></div>`;
 }
 // Resumen de la semana: el domingo (semana en curso) y el lunes (semana pasada) se avisa en Hoy hasta abrirlo.
 function sumWeek(){const t=today(),dow=(parse(t).getDay()+6)%7;return dow===6?wkOf(t):dow===0?addDays(wkOf(t),-7):null}
@@ -331,14 +330,13 @@ function viewWeek(){
  const closed=ws<cur||t===end,sum=ws===sumWeek();
  const rows=H.map(h=>{const d=hWeekDone(h,ws),g=hWeekGoal(h,ws),ok=d>=g;return {h,d,g,ok,up:sum&&ok&&d>g&&hGoal(h)<7&&hGoal(h)===goalAt(h,ws)}});
  const met=rows.filter(r=>r.ok).length,tot=rows.reduce((a,r)=>a+r.d,0),best=topStreak(H),all=met===rows.length;
- const mood=all?'orgullo':!closed||met*2>=rows.length?'feliz':'animo';
  const head=all?'¡Semana perfecta!':!closed?'Semana en marcha':met*2>=rows.length?'Buena semana':'Semana de remontar';
  const txt=rows.some(r=>r.up)?'Has ido sobrado en algún hábito. ¿Subimos la meta?':!sum?'':all?'Mantén el nivel la semana que viene.':'Misma meta y a por ella. Empieza el lunes fuerte.';
  const a=parse(ws),e=parse(end),range=a.getMonth()===e.getMonth()?`${a.getDate()}–${e.getDate()} ${MESC[e.getMonth()]}`:`${a.getDate()} ${MESC[a.getMonth()]} – ${e.getDate()} ${MESC[e.getMonth()]}`;
  const cell=(h,i)=>{const d=addDays(ws,i),on=!!h.done[d],no=!on&&(hMiss(h,d)||d<t&&d>=h.created&&!flex(h));
   return `<i class="${on?'on':no?'no':d>t||d<h.created?'off':''}${d===t?' now':''}" style="${on?'background:'+h.color:''}">${on?ico('check',3.4):no?XMARK:''}</i>`};
  return `<div class="card sunday"><div class="wknav"><button class="btn plain sm" id="wkprev" aria-label="Semana anterior" ${ws<=first?'disabled':''}>‹</button><b>${ws===cur?'Esta semana':ws===addDays(cur,-7)?'Semana pasada':'Semana'}<small>${range}</small></b><button class="btn plain sm" id="wknext" aria-label="Semana siguiente" ${ws>=cur?'disabled':''}>›</button></div>
-  <div class="cubhead">${cub(mood)}<h2>${head}</h2></div>
+  <div class="cubhead"><h2>${head}</h2></div>
   <div class="sunstats"><div><b>${met}/${rows.length}</b><span>metas</span></div><div><b>${tot}</b><span>${tot===1?'día cumplido':'días cumplidos'}</span></div>${ws===cur||sum?`<div><b class="flame">${FLAME}${best.n}</b><span>${best.u} de racha</span></div>`:`<div><b>${rows.length?Math.round(met/rows.length*100):0}%</b><span>de tus metas</span></div>`}</div>
   ${txt?`<p class="mute" style="font-size:14px;margin:10px 0 0">${txt}</p>`:''}</div>
  <div class="card wkcard"><h2>Día a día</h2>${rows.map(r=>`<div class="wkrow"><div class="wkh" data-open="${r.h.id}" role="button" tabindex="0"><span class="hico" style="background:${r.h.color}">${ico(r.h.icon)}</span><b>${esc(r.h.name)}</b><span class="sunv ${r.ok?'ok':''}">${r.d}/${r.g}${r.ok?' ✓':''}</span></div>
@@ -368,7 +366,7 @@ function setHbTab(k){
 }
 function viewHoy(D,bs,phrase){
  const H=S.habits.habits,t=today(),ws=wkOf(t);
- return `<div class="card"><div class="ring-row">${ringSvg(D.p,'var(--acc2)')}<div class="grow"><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bs.n}</span> ${bs.u} es tu mejor racha activa</div></div>${cub(D.full?'feliz':H.some(hAtRisk)?'animo':!D.pend&&!D.rest?'triste':'feliz','cub ringcub')}</div></div>
+ return `<div class="card"><div class="ring-row">${ringSvg(D.p,'var(--acc2)')}<div class="grow"><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bs.n}</span> ${bs.u} es tu mejor racha activa</div></div></div></div>
   ${sumPending()?`<button class="card sumcta" data-hb="semana"><span><b>Tu resumen de la semana</b><small>Mira cómo te ha ido</small></span><i>›</i></button>`:''}
   <div class="card hlist">${H.map(h=>{const on=!!h.done[t],no=hMiss(h,t),st=streakOf(h),rk=hAtRisk(h),fx=flex(h),wd=hWeekDone(h,ws),wg=hWeekGoal(h,ws);return `<div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
    <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st.n} ${st.u}</span>${rk?`<span class="riskt">${fx?'¡Hoy toca!':'¡Hoy sí!'}</span>`:no?`<span class="nomark">${fx?'Hoy no entreno':'No cumplido'}</span>`:fx&&!on?'<span>Hoy puedes descansar</span>':`<span>${wd}/${wg} semana</span>`}</div></div>
