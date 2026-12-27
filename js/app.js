@@ -3,7 +3,6 @@ import * as store from './store.js';
 import * as native from './native.js';
 import {pressScene,pressTap,sceneBtn,sceneTap,cubTrack,cubTimer,cubDone,cubParty} from './cub.js';
 import {showTour,tourSeen,tourOpen} from './tour.js';
-import {cub} from './cub.js';
 import {MUSCLES,works,levels,bodyMap,muscleAt} from './body.js';
 import * as prog from './progress.js';
 
@@ -309,7 +308,7 @@ const medal=(k,on,big)=>{const b=BADGES.find(x=>x[0]===k);return `<span class="m
 function celebrate(ks){
  $('#cele')?.remove();const k=ks[0],b=BADGES.find(x=>x[0]===k);if(!b)return;
  const el=document.createElement('div');el.id='cele';el.className='cele';
- el.innerHTML=`<div class="cele-box" role="dialog" aria-label="Logro desbloqueado"><div class="cele-art">${cub('orgullo')}${medal(k,true,true)}</div><p class="cele-k">Logro desbloqueado</p><h2>${esc(b[1])}</h2><p>${esc(b[2])}</p>${ks.length>1?`<p class="mute" style="font-size:13px">Y ${ks.length-1} más en Hábitos → Logros.</p>`:''}<button class="btn" id="celeok">¡Grrr!</button></div>`;
+ el.innerHTML=`<div class="cele-box" role="dialog" aria-label="Logro desbloqueado"><div class="cele-art">${medal(k,true,true)}</div><p class="cele-k">Logro desbloqueado</p><h2>${esc(b[1])}</h2><p>${esc(b[2])}</p>${ks.length>1?`<p class="mute" style="font-size:13px">Y ${ks.length-1} más en Hábitos → Logros.</p>`:''}<button class="btn" id="celeok">¡Grrr!</button></div>`;
  document.body.appendChild(el);beep(990,.12,.15);setTimeout(()=>beep(1320,.18,.15),140);
 }
 function viewBadges(){
@@ -319,26 +318,33 @@ function viewBadges(){
 // Tarjeta de "nunca dos seguidos": los hábitos que ayer se escaparon y hoy aún no están.
 function viewRisk(compact){
  const all=S.habits.habits.filter(hAtRisk),R=all.filter(h=>!flex(h)),F=all.find(flex);
- const go=F?`<div class="card cubcard risk">${cub('animo')}<div><h2>Hoy toca entrenar</h2><p>${trainLeft(F)}</p></div></div>`:'';
+ const go=F?`<div class="card cubcard risk"><div><h2>Hoy toca entrenar</h2><p>${trainLeft(F)}</p></div></div>`:'';
  if(!R.length)return go;
  const names=R.map(h=>`<b>${esc(h.name)}</b>`),list=names.length===1?names[0]:names.slice(0,-1).join(', ')+' y '+names.at(-1);
- return go+`<div class="card cubcard risk">${cub('animo')}<div><h2>Nunca dos seguidos</h2><p>Ayer se te escapó ${list}. Un fallo es un accidente; dos, el inicio de otro hábito. <b>Hoy sí.</b></p>${compact||!native.isNative?'':`<p class="mute" style="font-size:13px;margin:6px 0 0">Te lo recordaré también a las ${aftTime()}.</p>`}</div></div>`;
+ return go+`<div class="card cubcard risk"><div><h2>Nunca dos seguidos</h2><p>Ayer se te escapó ${list}. Un fallo es un accidente; dos, el inicio de otro hábito. <b>Hoy sí.</b></p>${compact||!native.isNative?'':`<p class="mute" style="font-size:13px;margin:6px 0 0">Te lo recordaré también a las ${aftTime()}.</p>`}</div></div>`;
 }
-// Resumen del domingo: el domingo (semana en curso) y el lunes (semana pasada), hasta cerrarlo.
+// Resumen de la semana: el domingo (semana en curso) y el lunes (semana pasada) se avisa en Hoy hasta abrirlo.
 function sumWeek(){const t=today(),dow=(parse(t).getDay()+6)%7;return dow===6?wkOf(t):dow===0?addDays(wkOf(t),-7):null}
-function viewSunday(){
- const ws=sumWeek(),H=S.habits.habits.filter(h=>ws&&h.created<=addDays(ws,6));
- if(!ws||!H.length||S.habits.sumSeen===ws)return '';
- const rows=H.map(h=>{const d=hWeekDone(h,ws),g=hWeekGoal(h,ws),ok=d>=g,up=ok&&d>g&&hGoal(h)<7;return {h,d,g,ok,up}});
- const met=rows.filter(r=>r.ok).length,tot=rows.reduce((a,r)=>a+r.d,0),best=topStreak(H);
- const mood=met===rows.length?'orgullo':met*2>=rows.length?'feliz':'animo';
- const head=met===rows.length?'¡Semana perfecta!':met*2>=rows.length?'Buena semana':'Semana de remontar';
- const nextTxt=rows.some(r=>r.up)?'Has ido sobrado en algún hábito. ¿Subimos la meta?':met===rows.length?'Mantén el nivel la semana que viene.':'La semana que viene: misma meta y a por ella. Empieza el lunes fuerte.';
- const e=parse(addDays(ws,6));
- return `<div class="card sunday"><div class="cubhead">${cub(mood)}<div><p class="kick">Resumen de la semana · ${parse(ws).getDate()}–${e.getDate()} ${MESC[e.getMonth()]}</p><h2>${head}</h2></div></div>
-  <div class="sunstats"><div><b>${met}/${rows.length}</b><span>metas</span></div><div><b>${tot}</b><span>${tot===1?'día cumplido':'días cumplidos'}</span></div><div><b class="flame">${FLAME}${best.n}</b><span>${best.u} de racha</span></div></div>
-  <ul class="list">${rows.map(r=>`<li><span class="hico" style="background:${r.h.color};width:32px;height:32px;border-radius:10px">${ico(r.h.icon)}</span><span class="grow"><b>${esc(r.h.name)}</b></span><span class="sunv ${r.ok?'ok':''}">${r.d}/${r.g}${r.ok?' ✓':''}</span>${r.up?`<button class="btn ghost sm" data-goalup="${r.h.id}">Meta ${hGoal(r.h)+1}/7</button>`:''}</li>`).join('')}</ul>
-  <p class="mute" style="font-size:14px;margin:8px 0 12px">${nextTxt}</p><button class="btn plain sm" id="sundone" data-ws="${ws}">Entendido</button></div>`;
+const sumPending=()=>{const ws=sumWeek();return ws&&S.habits.sumSeen!==ws&&S.habits.habits.some(h=>h.created<=addDays(ws,6))?ws:null};
+// Pestaña Semana: hbWeek = lunes de la semana que se mira (null = la actual).
+function viewWeek(){
+ const t=today(),cur=wkOf(t),ws=hbWeek||cur,end=addDays(ws,6),H=S.habits.habits.filter(h=>h.created<=end||hWeekDone(h,ws));
+ const first=wkOf(S.habits.habits.reduce((a,h)=>[h.created,...Object.keys(h.done)].reduce((x,y)=>y<x?y:x,a),t));
+ const closed=ws<cur||t===end,sum=ws===sumWeek();
+ const rows=H.map(h=>{const d=hWeekDone(h,ws),g=hWeekGoal(h,ws),ok=d>=g;return {h,d,g,ok,up:sum&&ok&&d>g&&hGoal(h)<7&&hGoal(h)===goalAt(h,ws)}});
+ const met=rows.filter(r=>r.ok).length,tot=rows.reduce((a,r)=>a+r.d,0),best=topStreak(H),all=met===rows.length;
+ const head=all?'¡Semana perfecta!':!closed?'Semana en marcha':met*2>=rows.length?'Buena semana':'Semana de remontar';
+ const txt=rows.some(r=>r.up)?'Has ido sobrado en algún hábito. ¿Subimos la meta?':!sum?'':all?'Mantén el nivel la semana que viene.':'Misma meta y a por ella. Empieza el lunes fuerte.';
+ const a=parse(ws),e=parse(end),range=a.getMonth()===e.getMonth()?`${a.getDate()}–${e.getDate()} ${MESC[e.getMonth()]}`:`${a.getDate()} ${MESC[a.getMonth()]} – ${e.getDate()} ${MESC[e.getMonth()]}`;
+ const cell=(h,i)=>{const d=addDays(ws,i),on=!!h.done[d],no=!on&&(hMiss(h,d)||d<t&&d>=h.created&&!flex(h));
+  return `<i class="${on?'on':no?'no':d>t||d<h.created?'off':''}${d===t?' now':''}" style="${on?'background:'+h.color:''}">${on?ico('check',3.4):no?XMARK:''}</i>`};
+ return `<div class="card sunday"><div class="wknav"><button class="btn plain sm" id="wkprev" aria-label="Semana anterior" ${ws<=first?'disabled':''}>‹</button><b>${ws===cur?'Esta semana':ws===addDays(cur,-7)?'Semana pasada':'Semana'}<small>${range}</small></b><button class="btn plain sm" id="wknext" aria-label="Semana siguiente" ${ws>=cur?'disabled':''}>›</button></div>
+  <div class="cubhead"><h2>${head}</h2></div>
+  <div class="sunstats"><div><b>${met}/${rows.length}</b><span>metas</span></div><div><b>${tot}</b><span>${tot===1?'día cumplido':'días cumplidos'}</span></div>${ws===cur||sum?`<div><b class="flame">${FLAME}${best.n}</b><span>${best.u} de racha</span></div>`:`<div><b>${rows.length?Math.round(met/rows.length*100):0}%</b><span>de tus metas</span></div>`}</div>
+  ${txt?`<p class="mute" style="font-size:14px;margin:10px 0 0">${txt}</p>`:''}</div>
+ <div class="card wkcard"><h2>Día a día</h2>${rows.map(r=>`<div class="wkrow"><div class="wkh" data-open="${r.h.id}" role="button" tabindex="0"><span class="hico" style="background:${r.h.color}">${ico(r.h.icon)}</span><b>${esc(r.h.name)}</b><span class="sunv ${r.ok?'ok':''}">${r.d}/${r.g}${r.ok?' ✓':''}</span></div>
+   <div class="wkd">${DOWC.map((l,i)=>`<span>${l}${cell(r.h,i)}</span>`).join('')}</div>${r.up?`<button class="btn ghost sm" data-goalup="${r.h.id}">Subir meta a ${hGoal(r.h)+1}/7</button>`:''}</div>`).join('')}
+  <p class="mute" style="font-size:13px;margin:14px 0 0">Toca un hábito para ver su calendario y corregir días pasados.</p></div>`;
 }
 // Barra de la semana en curso en cada hábito: un segmento por día de la meta.
 function weekBar(h){
@@ -352,28 +358,45 @@ function habitForm(){return `<form id="hform"><input id="hname" maxlength="40" p
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Color</p><div class="swatches" id="hcols">${COLORS.map(c=>`<button type="button" data-col="${c}" class="${newColor===c?'on':''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div>
    <p class="mute" style="font-size:13px;font-weight:700;margin:12px 0 6px">Objetivo: días por semana</p><div id="hgoals">${goalPicker(newGoal,'ngoal')}</div>
    <p style="margin:14px 0 0"><button class="btn" type="submit">Añadir hábito</button></p></form>`}
+// Hábitos en tres pestañas: hoy (marcar), semana (resumen) y logros. Los avisos, en la campana.
+let hbTab='hoy',hbWeek=null;
+const BELL='<button class="gear bell" id="bell" aria-label="Avisos y motivación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0112 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2 2 0 004 0"/></svg></button>';
+const hbSeg=()=>`<div class="seg trseg">${[['hoy','Hoy'],['semana','Semana'],['logros','Logros']].map(([k,l])=>`<button data-hb="${k}" class="${hbTab===k?'on':''}" aria-pressed="${hbTab===k}">${l}${k==='semana'&&hbTab!==k&&sumPending()?'<em class="dot" aria-label="Resumen nuevo"></em>':''}</button>`).join('')}</div>`;
+const EMPTY_HAB=`<div class="card empty"><svg viewBox="0 0 120 80"><g fill="var(--acc2)">${Array.from({length:21},(_,i)=>`<rect x="${6+(i%7)*16}" y="${8+Math.floor(i/7)*24}" width="12" height="18" rx="4" opacity="${[1,1,1,.2,1,1,1,1,.2,1,1,1,1,1,1,1,1,1,1,.2,.2][i]}"/>`).join('')}</g></svg><b style="color:var(--ink)">Crea tu primer hábito</b><br>Pulsa el botón + de abajo y márcalo cada día para hacer crecer tu racha.</div>`;
+function setHbTab(k){
+ if(k==='semana'){const p=sumPending();hbWeek=p;if(p){S.habits.sumSeen=p;save('habits')}}
+ hbTab=k;animNext=true;render();window.scrollTo(0,0);
+}
+function viewHoy(D,bs,phrase){
+ const H=S.habits.habits,t=today(),ws=wkOf(t);
+ return `<div class="card"><div class="ring-row">${ringSvg(D.p,'var(--acc2)')}<div class="grow"><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bs.n}</span> ${bs.u} es tu mejor racha activa</div></div></div></div>
+  ${sumPending()?`<button class="card sumcta" data-hb="semana"><span><b>Tu resumen de la semana</b><small>Mira cómo te ha ido</small></span><i>›</i></button>`:''}
+  <div class="card hlist">${H.map(h=>{const on=!!h.done[t],no=hMiss(h,t),st=streakOf(h),rk=hAtRisk(h),fx=flex(h),wd=hWeekDone(h,ws),wg=hWeekGoal(h,ws);return `<div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
+   <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st.n} ${st.u}</span>${rk?`<span class="riskt">${fx?'¡Hoy toca!':'¡Hoy sí!'}</span>`:no?`<span class="nomark">${fx?'Hoy no entreno':'No cumplido'}</span>`:fx&&!on?'<span>Hoy puedes descansar</span>':`<span>${wd}/${wg} semana</span>`}</div></div>
+   <div class="hbtns">${fx&&!no&&(on||!hDue(h))?'':`<button class="nope ${no?'on':''}" data-nope="${h.id}" aria-label="No cumplido hoy" aria-pressed="${no}">${XMARK}</button>`}<button class="check ${on?'on':''}" style="${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy" aria-pressed="${on}">${ico('check',3)}</button></div></div>`}).join('')}</div>
+  ${viewRisk()}`;
+}
+const viewReminder=()=>native.isNative?viewReminderNative():`<div class="card"><h2>Recordatorio diario</h2><p class="mute" style="margin:-4px 0 12px;font-size:14px">Añade un aviso diario a tu calendario del móvil para acordarte de marcar tus hábitos.</p>
+   <div class="hstack"><input id="htime" type="time" value="${esc(S.habits.reminder)}" style="width:130px"><button class="btn ghost" id="ics">Añadir al calendario</button><button class="btn plain sm" id="notif">Avisos en este navegador</button></div>
+   <p class="mute" id="remnote" style="font-size:13px;margin:10px 0 0">El archivo .ics crea un evento que se repite cada día a esa hora con alarma. Ábrelo en tu móvil para importarlo.</p></div>`;
+// Hoja de avisos (campana): se redibuja con cada render mientras está abierta.
+function drawAvisos(){const el=$('#avisos');if(el)el.innerHTML=(S.habits.habits.length?viewMotiv():'')+viewReminder()}
+function openAvisos(){
+ const el=document.createElement('div');el.className='sheet';el.id='sheet';
+ el.innerHTML='<div><div class="hstack" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0;font:800 24px/1 var(--disp);text-transform:uppercase">Avisos</h2><button class="x" id="sclose" aria-label="Cerrar">×</button></div><div id="avisos"></div></div>';
+ document.body.appendChild(el);drawAvisos();refreshRemSt();
+}
 function viewHabitos(){
  if(!viewHabitos.c){viewHabitos.c=1;const a=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();if(/^#[0-9a-f]{6}$/i.test(a)){if(!COLORS.includes(a))COLORS.unshift(a);newColor=a}}
- const H=S.habits.habits,t=today();
+ const H=S.habits.habits;
  const D=dayState(),bs=topStreak(H);
  const phrase=D.full?'¡Día completo! Así se hace.':D.rest?'Hoy puedes descansar.':H.length&&!D.pend?'Día cerrado. Mañana, revancha.':PHRASES[new Date().getDate()%PHRASES.length];
  if(openHabit){const h=H.find(x=>x.id===openHabit);if(h)return viewHabit(h);openHabit=null}
- return `<header class="hero"><div class="wrap">${GEAR}<div class="row withgear"><div><h1 class="vh">Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
+ return `<header class="hero"><div class="wrap">${GEAR}${BELL}<div class="row withgear"><div><h1 class="vh">Hábitos</h1><p>${new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</p></div>
   <div style="text-align:right"><div class="big">${D.done}<small>/ ${D.total}</small></div><p style="margin:2px 0 0">hechos hoy</p></div></div>${D.full?sceneBtn('medalla','Día completo: el oso le pone una medalla al osezno'):sceneBtn(bs.n>=14?'correr-3':bs.n>=5?'correr-2':'correr','Los dos osos corren, más rápido cuanto más larga es tu racha')}</div></header>
  <main class="wrap lift">
-  ${H.length?`<div class="card"><div class="ring-row">${ringSvg(D.p,'var(--acc2)')}<div class="grow"><div class="quote">${phrase}</div><div class="mute" style="font-size:14px;font-weight:600;margin-top:4px"><span class="flame">${FLAME} ${bs.n}</span> ${bs.u} es tu mejor racha activa</div></div>${cub(D.full?'feliz':H.some(hAtRisk)?'animo':!D.pend&&!D.rest?'triste':'feliz','cub ringcub')}</div></div>
-  ${viewRisk()}${viewSunday()}
-  ${H.map(h=>{const on=!!h.done[t],no=hMiss(h,t),st=streakOf(h),rk=hAtRisk(h),fx=flex(h);return `<div class="card${rk?' atrisk':''}" style="--hc:${h.color}">${rk?`<span class="risktag">${fx?'¡Hoy toca!':'¡Hoy sí!'}</span>`:''}<div class="habit"><button class="hico" style="background:${h.color};border:0" data-open="${h.id}" aria-label="Ver calendario">${ico(h.icon)}</button>
-   <div data-open="${h.id}" style="cursor:pointer"><div class="hname">${esc(h.name)}</div><div class="hmeta"><span class="flame">${FLAME} ${st.n} ${st.u}</span>${no?`<span class="nomark">${fx?'Hoy no entreno':'No cumplido hoy'}</span>`:''}<span>${fx?(on?'Hoy entrenado':hDue(h)||no?'':'Hoy puedes descansar'):Math.round(hRate(h)*100)+'% este mes'}</span></div></div>
-   <div class="hbtns">${fx&&!no&&(on||!hDue(h))?'':`<button class="nope ${no?'on':''}" data-nope="${h.id}" aria-label="No cumplido hoy" aria-pressed="${no}">${XMARK}</button>`}<button class="check ${on?'on':''}" style="${on?'background:'+h.color:''}" data-tog="${h.id}" aria-label="Marcar hoy" aria-pressed="${on}">${ico('check',3)}</button></div></div>
-   <div class="week">${Array.from({length:14},(_,i)=>{const d=addDays(t,i-13);return `<i title="${d}" class="${h.done[d]&&d===t?'on':''}${d===t&&hMiss(h,d)?' no':''}" style="${h.done[d]?'background:'+h.color:d<h.created?'opacity:.35':''}"></i>`}).join('')}</div>${weekBar(h)}</div>`}).join('')}
-  ${viewBadges()}`
-  :`<div class="card empty"><svg viewBox="0 0 120 80"><g fill="var(--acc2)">${Array.from({length:21},(_,i)=>`<rect x="${6+(i%7)*16}" y="${8+Math.floor(i/7)*24}" width="12" height="18" rx="4" opacity="${[1,1,1,.2,1,1,1,1,.2,1,1,1,1,1,1,1,1,1,1,.2,.2][i]}"/>`).join('')}</g></svg><b style="color:var(--ink)">Crea tu primer hábito</b><br>Pulsa el botón + de abajo y márcalo cada día para hacer crecer tu racha.</div>`}
-  ${H.length?viewMotiv():''}
-  ${native.isNative?viewReminderNative():`<div class="card"><h2>Recordatorio diario</h2><p class="mute" style="margin:-4px 0 12px;font-size:14px">Añade un aviso diario a tu calendario del móvil para acordarte de marcar tus hábitos.</p>
-   <div class="hstack"><input id="htime" type="time" value="${esc(S.habits.reminder)}" style="width:130px"><button class="btn ghost" id="ics">Añadir al calendario</button><button class="btn plain sm" id="notif">Avisos en este navegador</button></div>
-   <p class="mute" id="remnote" style="font-size:13px;margin:10px 0 0">El archivo .ics crea un evento que se repite cada día a esa hora con alarma. Ábrelo en tu móvil para importarlo.</p></div>`}
- </main><button class="fab" id="fab" aria-label="Nuevo hábito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`;
+  ${H.length?hbSeg()+(hbTab==='semana'?viewWeek():hbTab==='logros'?viewBadges():viewHoy(D,bs,phrase)):EMPTY_HAB}
+ </main>${hbTab==='hoy'||!H.length?`<button class="fab" id="fab" aria-label="Nuevo hábito"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`:''}`;
 }
 function viewHabit(h){
  const t=today();if(!calMonth)calMonth=t.slice(0,7);
@@ -1609,7 +1632,7 @@ function render(){
  if(animNext){animNext=false;app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');app.querySelectorAll('.card').forEach((c,i)=>c.style.animationDelay=Math.min(i,6)*60+'ms');countUp();clearTimeout(render.t);render.t=setTimeout(()=>app.classList.remove('enter'),1400)}
  const f=$('#wfig');chartRO.disconnect();if(f){chartRO.observe(f);drawChart()}
  const pf=$('#pgfig');progRO.disconnect();if(pf)progRO.observe(pf);
- window.scrollTo(0,y);
+ window.scrollTo(0,y);drawAvisos();
  pushWidgets();
  if(!tourSeen()&&!tourOpen()){clearTimeout(render.tt);render.tt=setTimeout(()=>{if(!tourSeen()&&!$('#sheet')&&!T)openTour()},500)}
 }
@@ -1641,7 +1664,7 @@ function startWear(){
   if(!n)return;S.training.sessions.sort((a,b)=>a.start-b.start);save('training');render();
   toast(n===1?'Entreno del reloj guardado':`${n} entrenos del reloj guardados`)});
 }
-window.addEventListener('hashchange',()=>{$('#sheet2')?.remove();stopScan();qf=null;nDate=null;nDetOpen=null;nMonth=null;animNext=true;openHabit=habitNext;if(!habitNext&&!gvNext)calMonth=null;editing=null;delArm=null;trMode='do';if(gvNext)gv=gvNext;else if(gv!=='session'||location.hash!=='#training')gv=null;gvNext=habitNext=null;render();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{$('#sheet2')?.remove();stopScan();qf=null;nDate=null;nDetOpen=null;nMonth=null;animNext=true;openHabit=habitNext;if(!habitNext&&!gvNext){calMonth=null;hbTab='hoy';hbWeek=null}editing=null;delArm=null;trMode='do';if(gvNext)gv=gvNext;else if(gv!=='session'||location.hash!=='#training')gv=null;gvNext=habitNext=null;render();window.scrollTo(0,0)});
 
 document.addEventListener('submit',e=>{
  e.preventDefault();const id=e.target.id;
@@ -1753,6 +1776,9 @@ document.addEventListener('click',async e=>{
  if(d.osc){sceneTap(b);return}
  if(b.id==='gear'){openSheet();return}
  if(b.id==='fab'){openHabitSheet();return}
+ if(b.id==='bell'){openAvisos();return}
+ if(d.hb){setHbTab(d.hb);return}
+ if(b.id==='wkprev'||b.id==='wknext'){hbWeek=addDays(hbWeek||wkOf(today()),b.id==='wkprev'?-7:7);render();return}
  if(d.pal){setPalette(d.pal);return}
  if(d.tabt){toggleTab(d.tabt);return}
  if(b.id==='sclose'){$('#sheet')?.remove();return}
@@ -1779,7 +1805,6 @@ document.addEventListener('click',async e=>{
  else if(d.ngoal){newGoal=+d.ngoal;document.querySelectorAll('#hgoals button').forEach(x=>x.classList.toggle('on',x===b))}
  else if(d.egoal){const h=S.habits.habits.find(x=>x.id===openHabit);setGoal(h,+d.egoal);save('habits');render();toast(h.goal===7?'Objetivo: todos los días':`Objetivo: ${h.goal} ${h.goal===1?'día':'días'} por semana`)}
  else if(d.goalup){const h=S.habits.habits.find(x=>x.id===d.goalup);setGoal(h,Math.min(7,hGoal(h)+1),addDays(sumWeek()||wkOf(today()),7));save('habits');render();toast(`Nueva meta: ${h.goal}/7 en ${h.name}`)}
- else if(b.id==='sundone'){S.habits.sumSeen=d.ws;save('habits');render()}
  else if(b.id==='optndt'){S.habits.ndt=S.habits.ndt===false;save('habits');render()}
  else if(b.id==='optweak'){S.habits.weakOff=S.habits.weakOff!==true;save('habits');render()}
  else if(d.badge){const x=BADGES.find(y=>y[0]===d.badge),w=S.habits.badges?.[d.badge];toast(w?`${x[1]}: conseguido el ${parse(w).getDate()} de ${MES[parse(w).getMonth()]}`:`${x[1]}: ${x[2]}`)}

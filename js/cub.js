@@ -3,6 +3,7 @@ import {SCENES} from './scenes.js';
 // logo (diseñado en Canva, icons/osezno.png con fondo transparente).
 // El "mood" solo cambia la animación o el tono con CSS:
 //   feliz · animo · triste · orgullo · dormido (logro bloqueado, en gris)
+// Desde el 27-12-2026 no se muestra: Nacho lo quitó de momento. El dibujo se conserva por si vuelve.
 export function cub(mood='feliz',cls='cub'){
  return `<img class="${cls} cub-${mood}" src="icons/osezno.png" alt="" width="384" height="384" decoding="async">`;
 }
