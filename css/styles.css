@@ -96,9 +96,6 @@ nav.tabs a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .nope.on{background:var(--bad);border-color:transparent;color:var(--bg)}
 .nope.on svg{opacity:1}
 .nomark{color:var(--bad)}
-.week i.no{background:color-mix(in srgb,var(--bad) 70%,var(--line))}
-.week{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:12px}
-.week i{aspect-ratio:1;border-radius:5px;background:var(--line);display:block}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
 .cal .dn{font-size:12px;font-weight:700;color:var(--mute)}
 .cal button{aspect-ratio:1;border:0;border-radius:12px;background:var(--card2);font-weight:700;font-size:15px;position:relative}
@@ -175,7 +172,7 @@ nav.tabs a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .palettes i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:3px;vertical-align:-2px}
 /* ---------- animaciones ---------- */
 body{transition:background-color .4s ease,color .4s ease}
-.card,.stat,.btn,.seg button,.check,.cal button,.week i,nav.tabs a,input{transition:background-color .35s ease,color .35s ease,border-color .35s ease,transform .15s ease,box-shadow .2s ease}
+.card,.stat,.btn,.seg button,.check,.cal button,nav.tabs a,input{transition:background-color .35s ease,color .35s ease,border-color .35s ease,transform .15s ease,box-shadow .2s ease}
 .enter .hero .row,.enter .card{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 .enter .draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s .15s cubic-bezier(.4,0,.2,1) forwards}
@@ -186,7 +183,6 @@ body{transition:background-color .4s ease,color .4s ease}
 @keyframes ring{from{stroke-dasharray:0 999}}
 .prog i{animation:grow 1s .2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{width:0}}
-.week i.on{animation:cell .4s ease both}
 @keyframes cell{from{transform:scale(.4);opacity:.3}}
 nav.tabs a.on svg{animation:hop .4s ease}
 @keyframes hop{40%{transform:translateY(-4px) scale(1.08)}}
@@ -435,8 +431,6 @@ nav.tabs a[hidden]{display:none}
 .cubcard.risk{background:color-mix(in srgb,var(--acc) 13%,var(--card));border-left:4px solid var(--acc)}
 .cubcard.risk .cub{animation:cubnudge 2.4s ease-in-out infinite}
 @keyframes cubnudge{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-7deg)}84%{transform:rotate(6deg)}92%{transform:rotate(-3deg)}}
-.card.atrisk{position:relative;box-shadow:inset 0 0 0 2px var(--acc)}
-.risktag{position:absolute;top:-9px;right:16px;background:var(--acc);color:var(--accInk);font:800 13px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:99px}
 .wgoal{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;font-weight:700;color:var(--mute)}
 .wgoal b{font:800 17px/1 var(--disp);color:var(--ink);white-space:nowrap;min-width:38px;text-align:right}
 .wgoal.ok b{color:var(--acc)}
@@ -527,7 +521,7 @@ header.hero:has(.pressbox)::before{display:none}
 .sunstats div{background:var(--card2);border-radius:14px;padding:10px 12px}
 .sunstats b{display:block;font:800 28px/1 var(--disp);white-space:nowrap}
 .sunstats b svg{width:.7em;height:.7em}
-.sunstats span{font-size:12px;font-weight:600;color:var(--mute)}
+.sunstats span{display:block;margin-top:3px;line-height:1.25;font-size:12px;font-weight:600;color:var(--mute)}
 .sunv{font:800 18px/1 var(--disp);color:var(--mute);white-space:nowrap}
 .sunv.ok{color:var(--acc)}
 .medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
@@ -630,3 +624,33 @@ header.hero:has(.pressbox)::before{display:none}
 .exbody{max-width:280px;margin:0 auto}
 /* Calendario del hábito de entrenar: punto en los días con ejercicio apuntado */
 .cal button.det::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+/* ---------- hábitos: Hoy, Semana y Logros ---------- */
+.gear.bell{right:calc(max(16px,env(safe-area-inset-right,0px)) + 48px)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle}
+.hlist{padding:4px 16px}
+.hlist .habit{padding:12px 0;border-top:1px solid var(--line)}
+.hlist .habit:first-child{border-top:0}
+.hlist .check{width:46px;height:46px}
+.hlist .hmeta{margin-top:2px}
+.riskt{color:var(--acc);font-weight:800}
+.sumcta{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;text-align:left;color:var(--ink);background:linear-gradient(100deg,color-mix(in srgb,var(--acc2) 26%,var(--card)),var(--card))}
+.sumcta b{display:block;font:800 20px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.02em}
+.sumcta small{color:var(--mute);font-size:14px;font-weight:600}
+.sumcta i{font:800 28px/1 var(--disp);color:var(--acc)}
+.wknav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;text-align:center}
+.wknav b{font-size:15px}
+.wknav small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.wknav button:disabled{opacity:.3}
+.wkrow{padding:14px 0;border-top:1px solid var(--line)}
+.wkrow:first-of-type{border-top:0;padding-top:0}
+.wkrow>.btn{margin-top:12px}
+.wkh{display:flex;align-items:center;gap:10px;cursor:pointer}
+.wkh .hico{width:32px;height:32px;border-radius:10px;flex:none}
+.wkh .hico svg{width:18px;height:18px}
+.wkh b{flex:1;min-width:0;overflow-wrap:anywhere}
+.wkd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px;text-align:center;font-size:11px;font-weight:700;color:var(--mute)}
+.wkd i{display:grid;place-items:center;height:30px;margin-top:4px;border-radius:9px;background:var(--line);color:var(--bg)}
+.wkd i svg{width:15px;height:15px}
+.wkd i.no{background:color-mix(in srgb,var(--bad) 22%,var(--card));color:var(--bad)}
+.wkd i.off{opacity:.4}
+.wkd i.now{outline:2px solid var(--acc);outline-offset:2px}
