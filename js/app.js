@@ -21,7 +21,10 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const uid=()=>Math.random().toString(36).slice(2,9);
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)};
+// Con undo, el aviso dura más y lleva un botón para deshacer.
+const toast=(m,undo)=>{const t=$('#toast');t.textContent=m;toast.undo=undo||null;t.classList.toggle('act',!!undo);
+ if(undo){const b=document.createElement('button');b.id='undo';b.textContent='Deshacer';t.append(b)}
+ t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>{t.classList.remove('show');toast.undo=null},undo?7000:2200)};
 
 const ICONS={
  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -848,23 +851,55 @@ function viewRoutineEdit(r){
   <div class="card"><div class="hstack"><button class="btn plain sm" data-gstart="${r.id}" ${r.ex.length?'':'disabled style="opacity:.4"'}>Empezar ahora</button><button class="btn plain sm" id="rdelete" style="color:var(--bad)">${delArm===r.id?'Toca otra vez para borrar':'Borrar rutina'}</button></div></div>
  </main>`;
 }
+const DOTS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
 function viewSession(){
  const lv=S.training.live,done=lv.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),tot=lv.ex.reduce((a,e)=>a+e.sets.length,0);
- return subHero(lv.name,`${done}/${tot} series hechas`,`<div><div class="big" id="elapsed"><span>${mmss(Math.floor((Date.now()-lv.start)/1000))}</span></div></div>`,'‹ Salir (sigue en curso)')+cubTrack(lv.id,done,tot)+`
+ return subHero(lv.name,`${done}/${tot} series hechas`,`<div><div class="big" id="elapsed"><span>${mmss(Math.floor((Date.now()-lv.start)/1000))}</span></div><button class="gear" data-smenu="all" aria-label="Opciones del entreno">${DOTS}</button></div>`,'‹ Salir (sigue en curso)')+cubTrack(lv.id,done,tot)+`
  <main class="wrap lift">
   ${lv.ex.map((e,i)=>{const l=lastSets(e.x,e.t),fin=e.sets.length&&e.sets.every(s=>s.done),nx=e.sets.findIndex(s=>!s.done);return `<div class="card ${fin?'exdone':''}"><div class="exhead">${thumb(e.x)}<div><button class="exname" data-info="${e.x}">${esc(exName(e))}</button>
-    <div class="mute" style="font-size:13px;font-weight:600">${l?`Última vez (${dmy(l.date)}): ${setsTxt(l.sets,e.t)}`:'Primera vez: apunta tu marca'}${e.rest?` · descanso ${e.rest}s`:''}</div></div></div>${fin?'':suggestRow(e,i)}
+    <div class="mute" style="font-size:13px;font-weight:600">${l?`Última vez (${dmy(l.date)}): ${setsTxt(l.sets,e.t)}`:'Primera vez: apunta tu marca'}${e.rest?` · descanso ${e.rest}s`:''}</div></div><button class="x exmore" data-smenu="${i}" aria-label="Opciones de ${esc(exName(e))}">${DOTS}</button></div>${fin?'':suggestRow(e,i)}
    <div class="sets">${e.sets.map((s,j)=>`<div class="setrow ${s.done?'on':''}"><span class="sn">${j+1}</span>
      <label><input data-sk="${i}:${j}" inputmode="decimal" value="${esc(s.kg)}" placeholder="–" aria-label="Kilos serie ${j+1}"><small>kg</small></label>
      <label><input data-sr="${i}:${j}" inputmode="numeric" value="${esc(s.reps)}" placeholder="–" aria-label="${e.t?'Segundos':'Repeticiones'} serie ${j+1}"><small>${e.t?'seg':'reps'}</small></label>
      <button class="check" data-sdone="${i}:${j}" aria-label="Serie hecha">${ico('check',3)}</button></div>`).join('')}</div>
-   ${e.t&&nx>=0?`<button class="btn holdbtn" data-hold="${i}:${nx}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Cronometrar serie ${nx+1}</button>`:''}
-   <div class="hstack" style="margin-top:10px"><button class="btn plain sm" data-sadd="${i}">+ Serie</button>${e.sets.length>1&&!e.sets.at(-1).done?`<button class="btn plain sm" data-srm="${i}">− Serie</button>`:''}${e.sets.some(s=>s.done)?'':`<button class="btn plain sm" data-sexrm="${i}">Quitar</button>`}${fin?'':`<button class="btn plain sm" data-swap="${i}" style="flex:1 0 auto">Cambiar ejercicio</button>`}</div></div>`}).join('')}
-  <div class="hstack" style="margin-bottom:12px"><button class="btn plain" data-pick="session">+ Añadir ejercicio</button></div>
-  <div class="card"><button class="btn" id="sfinish" style="width:100%">Terminar entreno</button>
-   <p style="margin:12px 0 0;text-align:center"><button class="btn plain sm" id="sdiscard" style="color:var(--bad)">${delArm==='live'?'Toca otra vez para descartarlo':'Descartar entreno'}</button></p></div>
+   ${e.t&&nx>=0?`<button class="btn holdbtn" data-hold="${i}:${nx}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Cronometrar serie ${nx+1}</button>`:''}</div>`}).join('')}
+  <div class="card"><button class="btn holdfin" id="sfinish"><span class="hf1">Mantén pulsado para terminar</span><span class="hf2">Sigue pulsando…</span></button>
+   <p class="mute" style="margin:10px 0 0;text-align:center;font-size:13px;font-weight:600">${tot-done?`Te ${left1(tot-done)} de ${tot}`:'Todas las series hechas'}</p></div>
  </main>`;
 }
+const left1=n=>n===1?'queda 1 serie':`quedan ${n} series`;
+// Todo lo que cambia el entreno en curso va en un menú, lejos de los botones que se tocan entre serie y serie.
+function openSessionMenu(i){
+ const lv=S.training.live,e=i==='all'?null:lv?.ex[+i];if(!lv||i!=='all'&&!e)return;
+ const o=(at,t,sub,bad)=>`<button class="opt" ${at}${bad?' style="color:var(--bad)"':''}><span><b>${t}</b><small>${sub}</small></span></button>`;
+ delArm=null;
+ openSmall(e?esc(exName(e)):'Tu entreno',e?
+  o(`data-sadd="${i}"`,'Añadir una serie','Con los datos de la última.')
+  +(e.sets.length>1&&!e.sets.at(-1).done?o(`data-srm="${i}"`,'Quitar la última serie','Solo en este entreno.'):'')
+  +(e.sets.every(s=>s.done)?'':o(`data-swap="${i}"`,'Cambiar ejercicio','Por otro parecido. Tu rutina no cambia.'))
+  +(e.sets.some(s=>s.done)?'':o(`data-sexrm="${i}"`,'Quitar ejercicio','Solo en este entreno.',1))
+  :o('data-pick="session"','Añadir ejercicio','Solo en este entreno.')+o('id="sdiscard"','Descartar entreno','Se borra lo apuntado hoy.',1));
+}
+function openSmall(title,body){
+ $('#sheet')?.remove();const el=document.createElement('div');el.className='sheet';el.id='sheet';
+ el.innerHTML=`<div><div class="hstack" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px"><h2 style="margin:0;font:800 24px/1 var(--disp);text-transform:uppercase">${title}</h2><button class="x" id="sclose" aria-label="Cerrar">×</button></div>${body}</div>`;
+ document.body.appendChild(el);
+}
+// Terminar pide mantener pulsado; si faltan series (o viene del teclado), además pregunta.
+function askFinish(ask){
+ const lv=S.training.live;if(!lv)return;
+ const L=lv.ex.flatMap(e=>e.sets),n=L.filter(s=>!s.done).length;
+ if(n===L.length||!n&&!ask)return finishSession();
+ openSmall(n?`Te ${left1(n)}`:'¿Terminar entreno?',`<p class="mute" style="margin:0 0 16px;font-weight:600">${n?'Si terminas ahora, se guardan solo las que has hecho.':'Has hecho todas las series.'}</p>
+  <button class="btn" id="sclose" style="width:100%">Seguir entrenando</button><button class="btn plain" id="sfinok" style="width:100%;margin-top:10px">Terminar${n?' igualmente':''}</button>`);
+}
+let hf=null;
+const hfStop=()=>{if(hf){clearTimeout(hf.t);hf.b.classList.remove('on');hf=null}};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#sfinish');if(!b||e.button)return;hfStop();b.classList.add('on');
+ hf={b,t:setTimeout(()=>{const ok=b.isConnected;hfStop();if(ok){hfStop.at=Date.now();askFinish()}},1000)}});
+for(const k of ['pointerup','pointercancel'])document.addEventListener(k,hfStop);
+document.addEventListener('pointerout',e=>{if(hf&&e.target.closest?.('#sfinish')&&!hf.b.contains(e.relatedTarget))hfStop()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest?.('#sfinish'))e.preventDefault()});
 function viewSessionDetail(ss){
  const vol=sessVol(ss),time=sessTime(ss),reps=ss.ex.reduce((a,e)=>a+(e.t?[]:e.sets).reduce((b,s)=>b+(num(s.reps)||0),0),0);
  const fresh=gv.fresh;
@@ -1136,7 +1171,7 @@ function endHold(){
 }
 function afterSet(e){
  beep(990,.1,.15);const lbl=nextSetLabel();
- if(lbl&&e.rest>0)startRest(e.rest,lbl);else if(!lbl)toast('¡Todas las series hechas! Pulsa "Terminar entreno".');
+ if(lbl&&e.rest>0)startRest(e.rest,lbl);else if(!lbl)toast('¡Todas las series hechas! Ya puedes terminar el entreno.');
 }
 function startRest(secs,label){
  if(T)stopTimer();
@@ -1665,7 +1700,7 @@ document.addEventListener('toggle',e=>{if(e.target.id==='ndet')nDetOpen=e.target
 function pickMuscle(k){if(!$('#plist')){pickView='body';openPicker('browse')}pickMus=k||null;pickEq=0;drawPicker();const p=$('.picker');if(p)p.scrollTop=0}
 document.addEventListener('click',e=>{if(!e.target.closest('.bmap.tap'))return;const k=e.detail?muscleAt(e.clientX,e.clientY):e.target.dataset.bm;if(k)pickMuscle(k)});
 document.addEventListener('keydown',e=>{const k=e.target.dataset?.bm;if(k&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickMuscle(k)}});
-function gymClick(b,d){
+function gymClick(b,d,e){
  const live=S.training.live,R=S.training.routines;
  if(b.id==='s2close'){$('#sheet2')?.remove();return true}
  if(d.tm){trMode=d.tm;gv=null;editing=null;animNext=true;render();return true}
@@ -1688,7 +1723,7 @@ function gymClick(b,d){
  if(d.pgr){pgR=+d.pgr;render();return true}
  if(d.sug&&live){const e=live.ex[+d.sug],g=e&&suggestFor(e);if(!g)return true;e.sets.forEach((s,j)=>{if(!s.done){s.kg=g.sets[j].kg?kgs(g.sets[j].kg):'';s.reps=kgs(g.sets[j].reps)}});e.sug=e.x;save('training');render();return true}
  if(d.info){openExInfo(d.info);return true}
- if(d.pick){openPicker(d.pick);return true}
+ if(d.pick){$('#sheet')?.remove();openPicker(d.pick);return true}
  if(d.pcat!=null){pickCat=d.pcat==='0'?0:d.pcat;document.querySelectorAll('#pcats .chip').forEach(c=>c.classList.toggle('on',c===b));drawPicker();return true}
  if(d.cnew){openCustomEx(null,$('#plist')?pickQ.trim():'');return true}
  if(d.cedit){openCustomEx(d.cedit);return true}
@@ -1698,7 +1733,8 @@ function gymClick(b,d){
  if(d.hold&&live){const[i,j]=d.hold.split(':').map(Number);startHold(i,j);return true}
  if(d.padd){addExercise(d.padd);return true}
  if(d.padd2){$('#sheet2')?.remove();addExercise(d.padd2);return true}
- if(d.swap&&live){openPicker({swap:+d.swap});return true}
+ if(d.smenu&&live){openSessionMenu(d.smenu);return true}
+ if(d.swap&&live){$('#sheet')?.remove();openPicker({swap:+d.swap});return true}
  if(d.pview){pickView=d.pview;pickMus=null;pickEq=0;document.querySelectorAll('.pview button').forEach(c=>c.classList.toggle('on',c===b));drawPicker();return true}
  if(d.pmus!=null){pickMuscle(d.pmus);return true}
  if(d.peq){pickEq=d.peq==='0'?0:d.peq;drawPicker();return true}
@@ -1716,11 +1752,16 @@ function gymClick(b,d){
   save('training');render();
   if(st.done){afterSet(e);recToast(e,st)}
   return true}
- if(d.sadd&&live){const e=live.ex[+d.sadd],l=e.sets.at(-1);e.sets.push({kg:l?.kg??'',reps:l?.reps??defReps(e.x,e.t),done:false});save('training');render();return true}
- if(d.srm&&live){live.ex[+d.srm].sets.pop();save('training');render();return true}
- if(d.sexrm&&live){live.ex.splice(+d.sexrm,1);save('training');render();return true}
- if(b.id==='sfinish'&&live){finishSession();return true}
- if(b.id==='sdiscard'&&live){if(delArm!=='live'){delArm='live';render();return true}S.training.live=null;gv=null;delArm=null;save('training');animNext=true;render();toast('Entreno descartado');return true}
+ if(d.sadd&&live){const e=live.ex[+d.sadd],l=e.sets.at(-1);e.sets.push({kg:l?.kg??'',reps:l?.reps??defReps(e.x,e.t),done:false});$('#sheet')?.remove();save('training');render();return true}
+ // Deshacer busca por id: el entreno puede haber cambiado o llegado de nuevo al sincronizar.
+ if(d.srm&&live){const i=+d.srm,e=live.ex[i],st=e?.sets.pop();$('#sheet')?.remove();save('training');render();
+  if(st)toast('Serie quitada',()=>{const q=S.training.live;if(q?.id!==live.id||q.ex[i]?.x!==e.x)return false;q.ex[i].sets.push(st)});return true}
+ if(d.sexrm&&live){const i=+d.sexrm,[e]=live.ex.splice(i,1);$('#sheet')?.remove();save('training');render();
+  if(e)toast('Ejercicio quitado',()=>{const q=S.training.live;if(q?.id!==live.id)return false;q.ex.splice(i,0,e)});return true}
+ if(b.id==='undo'){const f=toast.undo;toast.undo=null;$('#toast').classList.remove('show');if(f){if(f()===false)toast('Ya no se puede deshacer');else{save('training');render()}}return true}
+ if(b.id==='sfinish'&&live){if(!e.detail)askFinish(true);else if(!(Date.now()-hfStop.at<1500))toast('Mantén pulsado un segundo para terminar');return true}
+ if(b.id==='sfinok'&&live){$('#sheet')?.remove();finishSession();return true}
+ if(b.id==='sdiscard'&&live){if(delArm!=='live'){delArm='live';b.querySelector('b').textContent='Toca otra vez para descartarlo';return true}$('#sheet')?.remove();S.training.live=null;gv=null;delArm=null;save('training');animNext=true;render();toast('Entreno descartado');return true}
  if(b.id==='hdel'&&gv?.k==='hist'){if(delArm!==gv.id){delArm=gv.id;render();return true}const old=S.training.sessions.find(s=>s.id===gv.id)?.date;S.training.sessions=S.training.sessions.filter(s=>s.id!==gv.id);gv=null;delArm=null;save('training');unmarkTrain(old);animNext=true;render();toast('Entreno borrado');return true}
  return false;
 }
@@ -1730,7 +1771,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-open],[data-hist],[data-log]');if(!b)return;const d=b.dataset;
  if(nutriClick(b,d,e))return;
  if(trainClick(b,d))return;
- if(gymClick(b,d))return;
+ if(gymClick(b,d,e))return;
  if(d.press){pressTap(b);return}
  if(d.osc){sceneTap(b);return}
  if(b.id==='gear'){openSheet();return}
