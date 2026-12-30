@@ -145,6 +145,12 @@ nav.tabs a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .timer .ctl button.main svg{color:var(--ph)}
 .timer .ctl svg{width:30px;height:30px}
 .timer .next{font-size:15px;font-weight:600;opacity:.85}
+/* Descanso terminado en un ejercicio de tiempo: el círculo es el botón de la siguiente serie. */
+.timer .tgo{position:absolute;inset:1.5%;width:auto;border:0;border-radius:50%;padding:0;background:var(--phInk);color:var(--ph);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:calc(var(--d)*.075);line-height:1.2;cursor:pointer;transition:transform .15s}
+.timer .tgo:active{transform:scale(.96)}
+.timer .tring .tgo svg{position:static;width:calc(var(--d)*.2);height:calc(var(--d)*.2);transform:none;margin-bottom:calc(var(--d)*.02)}
+.timer .tgo b{font:800 calc(var(--d)*.2)/1 var(--disp);text-transform:uppercase}
+.timer .tback{min-height:52px;margin:33px 0;padding:0 24px;border:0;border-radius:99px;background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;font:inherit;font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(var(--dock) + 14px);transform:translateX(-50%);background:var(--acc);color:var(--accInk);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.show{opacity:1}
 .toast.act{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 16px;white-space:nowrap}
@@ -196,6 +202,7 @@ nav.tabs a.on svg{animation:hop .4s ease}
 .sheet>div{animation:sheet .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes sheet{from{transform:translateY(100%)}}
 .timer{animation:fadein .25s both}
+.timer.cont{animation:none}
 .timer .tnum.tick{animation:tick .35s ease}
 @keyframes tick{0%{transform:scale(1.12)}100%{transform:scale(1)}}
 .timer .ph{transition:transform .3s}
