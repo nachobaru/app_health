@@ -7,6 +7,7 @@ App personal de salud, pensada para el móvil e instalable en la pantalla de ini
 - **Training** se divide en *Entrenar* (la rutina que toca, el resto de rutinas y TABATA), *Progreso* (historial y récords) y *Ejercicios* (buscador, cuerpo muscular y ejercicios propios).
 - **Musculación**: rutinas con ejercicios, series, repeticiones y descanso; modo sesión que registra kilos y repeticiones por serie (rellenado con lo de la última vez), temporizador de descanso entre series e historial en calendario. Catálogo de ~580 ejercicios en español de [wger](https://wger.de) (CC-BY-SA) en `data/exercises.json`, que se actualiza con el workflow *Catálogo de ejercicios (wger)*. Los ejercicios de tiempo (planchas, estiramientos, cardio…; lista en `js/timed.js`) se registran en segundos con su propio cronómetro, y cualquiera se puede cambiar entre repeticiones y tiempo. En *Mis ejercicios* se crean, editan y borran ejercicios propios con su músculo.
   Para añadir un ejercicio tocas el músculo en un dibujo del cuerpo (frente y espalda, `js/body.js`) y sale lo que lo trabaja, con filtro por material. En pleno entreno, lo que lo modifica va en el menú «⋯» (con *Deshacer* al quitar algo) y terminar pide mantener pulsado. *Cambiar ejercicio* propone alternativas para los mismos músculos sin tocar la rutina.
+  Cada rutina puede llevar **calentamiento** al empezar y **estiramiento** al acabar, con los minutos que elijas (1-30): una cuenta atrás con movimientos según los músculos de la rutina (`js/guide.js`), que se puede saltar.
 - **TABATA**: temporizador TABATA con rutinas guardadas (preparación, trabajo, descanso, rondas, series y descanso entre series), pitidos y pantalla siempre encendida.
 - **Objetivo semanal de entreno**: eliges cuántos días quieres entrenar a la semana. Terminar una sesión o un TABATA marca solo tu hábito de entrenar, y puedes apuntar ejercicio hecho fuera (spinning, correr…) o una rutina hecha sin la app, también en días pasados: desde Training o tocando el día en el calendario del hábito. Los días de descanso no cuentan como fallo y la racha va por semanas cumplidas.
 
@@ -55,6 +56,7 @@ css/styles.css        estilos
 js/app.js             vistas: peso, hábitos, training, nutrición
 js/store.js           capa de datos (localStorage + Supabase)
 js/body.js            cuerpo muscular tocable y sus músculos
+js/guide.js           calentamiento y estiramiento según los músculos
 js/config.js          URL y clave pública de Supabase
 descargar/            página de descarga de la app Android
 js/native.js          funciones de la app Android (notificaciones, login)

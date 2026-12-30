@@ -37,6 +37,7 @@ export function cubTrack(id,done,tot){
 // Temporizador: chocan las zarpas al prepararse, saco al trabajar y agua al descansar.
 // Si es un ejercicio de aguantar, el osezno hace la plancha.
 const TSCENE={work:'saco',rest:'descanso',setrest:'descanso',prep:'choca'};
+const GSCENE={warm:'correr',cool:'estirar'}; // calentamiento y estiramiento
 export function cubTimer(el,k,run,hold){
  const ring=el?.querySelector('.tring');if(!ring)return;
  let c=ring.querySelector('.tcub');
@@ -44,7 +45,7 @@ export function cubTimer(el,k,run,hold){
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(const n of new Set(Object.values(TSCENE)))new Image().src=`${SRC}${n}.avif`;
   // El descanso tapa la sesión nada más marcar la serie: el paseo se repite al volver.
   if(trackAt&&Date.now()-trackAt.at<1500)trackAt.to=trackAt.from}
- const n=k==='work'&&hold?'plancha':TSCENE[k]||'descanso',id=n+(run?'':'|');
+ const n=k==='work'&&hold?'plancha':TSCENE[k]||GSCENE[k]||'descanso',id=n+(run?'':'|');
  if(c.dataset.k!==id){c.dataset.k=id;c.style.setProperty('--ar',SCENES[n][0]/SCENES[n][1]);c.innerHTML=scene(n,!run)}
 }
 
