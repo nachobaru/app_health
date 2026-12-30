@@ -766,7 +766,7 @@ function drawTimer(){
  const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic;const l=(T.run?'Pausar':'Reanudar')+(T.rest?' descanso':'');pb.setAttribute('aria-label',l);if(T.rest)set('tplbl',l)}
 }
 function stopTimer(){if(!T)return;cancelAnimationFrame(T.raf);try{T.wl?.release()}catch(e){}T=null;$('#timer')?.remove()}
-function finishTimer(){if(T.hold){T.i=1;T.left=0;beep(1320,.2);setTimeout(()=>beep(1760,.4),220);endHold();return}if(T.rest){beep(1320,.25);setTimeout(()=>beep(1760,.35),260);stopTimer();render();toast('¡A por la siguiente serie!');return}const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTimeout(()=>beep(1320,.2),250);setTimeout(()=>beep(1760,.5),500);stopTimer();
+function finishTimer(){if(T.hold){T.i=1;T.left=0;beep(1320,.2);setTimeout(()=>beep(1760,.4),220);endHold();return}if(T.rest){beep(1320,.25);setTimeout(()=>beep(1760,.35),260);if(T.next){readyHold();return}stopTimer();render();toast('¡A por la siguiente serie!');return}const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTimeout(()=>beep(1320,.2),250);setTimeout(()=>beep(1760,.5),500);stopTimer();
  const e={id:uid(),kind:'tabata',type:n,date:today(),min:Math.max(1,Math.round(dur/60)),at:Date.now()};S.training.log.push(e);save('training');const m=markTrain(e.date);render();toast(`¡${n} completado! ${m||mmss(dur)+' de trabajo.'}`)}
 
 // ---------- musculación ----------
@@ -1137,8 +1137,8 @@ function startSession(id){
  if(location.hash!=='#training'){location.hash='training';return}
  render();window.scrollTo(0,0);
 }
-function nextSetLabel(){
- const lv=S.training.live;for(const e of lv.ex){const j=e.sets.findIndex(s=>!s.done);if(j>=0){const s=e.sets[j];return `${exName(e)} · serie ${j+1}${num(s.kg)?' · '+kgf(s.kg)+' kg':''}${e.t?' · '+secTxt(s.reps):' × '+kgf(s.reps)}`}}return null;
+function nextSetLabel(only){
+ const lv=S.training.live;for(const e of only?[only]:lv.ex){const j=e.sets.findIndex(s=>!s.done);if(j>=0){const s=e.sets[j];return `${exName(e)} · serie ${j+1}${num(s.kg)?' · '+kgf(s.kg)+' kg':''}${e.t?' · '+secTxt(s.reps):' × '+kgf(s.reps)}`}}return null;
 }
 function finishSession(){
  const lv=S.training.live;
@@ -1167,15 +1167,36 @@ function endHold(){
  const {i,j}=T.hold,w=T.ph[1],held=T.i===0?0:Math.min(w.s,Math.round(w.s-Math.max(0,T.left)));
  const e=S.training.live?.ex[i],st=e?.sets[j];stopTimer();
  if(!st||held<1){render();return}
- st.reps=String(held);st.done=true;save('training');render();afterSet(e);recToast(e,st);
+ st.reps=String(held);st.done=true;save('training');render();afterSet(e,true);recToast(e,st);
 }
-function afterSet(e){
- beep(990,.1,.15);const lbl=nextSetLabel();
- if(lbl&&e.rest>0)startRest(e.rest,lbl);else if(!lbl)toast('¡Todas las series hechas! Ya puedes terminar el entreno.');
+// Siguiente serie pendiente de un ejercicio de tiempo, si tiene segundos que cronometrar.
+function nextHold(e){
+ const i=S.training.live?.ex.indexOf(e)??-1,j=e.sets.findIndex(s=>!s.done);
+ return e.t&&i>=0&&j>=0&&Math.round(num(e.sets[j].reps)||0)>0?{i,j}:null;
 }
-function startRest(secs,label){
+// held: la serie se acaba de cronometrar, así que se sigue en pantalla completa hasta la siguiente.
+function afterSet(e,held){
+ beep(990,.1,.15);const nx=nextHold(e),lbl=nextSetLabel(nx&&e);
+ if(lbl&&e.rest>0){startRest(e.rest,lbl,nx);if(held)$('#timer').classList.add('cont')}
+ else if(nx&&held)startRest(0,lbl,nx);
+ else if(!lbl)toast('¡Todas las series hechas! Ya puedes terminar el entreno.');
+}
+// Descanso terminado (o saltado) en un ejercicio de tiempo: el círculo pasa a ser el
+// botón que arranca la siguiente serie. Espera sin límite, no empieza sola.
+function readyHold(){
+ const {i,j}=T.next,e=S.training.live?.ex[i],st=e?.sets[j],el=$('#timer');cancelAnimationFrame(T.raf);
+ if(!st||!el){stopTimer();render();return}
+ T.run=false;T.ready=true;
+ el.classList.remove('paused','calm');el.classList.add('ready','cont');el.style.setProperty('--ph','var(--rest)');el.style.setProperty('--phInk','var(--accInk)');
+ el.innerHTML=`<div style="text-align:center"><div style="font-weight:700;opacity:.8">${esc(exName(e))}</div><div class="ph">¡Vamos!</div></div>
+  <div class="tring"><i class="wave"></i><i class="wave"></i><i class="wave"></i><button class="tgo" id="tgo" aria-label="Ir a por la serie ${j+1}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Ir a por la</span><b>Serie ${j+1}</b></button></div>
+  <div style="text-align:center"><div class="info"><span>Serie ${j+1}/${e.sets.length}</span><span>Objetivo ${secTxt(st.reps)}</span></div><div class="next" style="margin-top:6px">Toca el círculo para empezar</div></div>
+  <button class="tback" id="tstop">Volver al entreno</button>`;
+ cubTimer(el,'prep',true,false);
+}
+function startRest(secs,label,next){
  if(T)stopTimer();
- T={p:{name:'Descanso',rounds:0,sets:0},ph:[{k:'rest',n:'Descansa',s:secs,c:'var(--rest)'}],i:0,left:secs,run:true,last:performance.now(),lastBeep:null,wl:null,rest:true,label};
+ T={p:{name:'Descanso',rounds:0,sets:0},ph:[{k:'rest',n:'Descansa',s:secs,c:'var(--rest)'}],i:0,left:secs,run:true,last:performance.now(),lastBeep:null,wl:null,rest:true,label,next};
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
  try{navigator.wakeLock?.request('screen').then(l=>T&&(T.wl=l)).catch(()=>{})}catch(e){}
  const el=document.createElement('div');el.className='timer';el.id='timer';document.body.appendChild(el);tick();
@@ -1868,7 +1889,8 @@ document.addEventListener('click',async e=>{
  else if(b.id==='pdel'){if(delArm!==editing){delArm=editing;render();return}S.training.presets=S.training.presets.filter(x=>x.id!==editing);editing=null;gv=null;delArm=null;save('training');animNext=true;render();window.scrollTo(0,0);toast('Rutina borrada')}
  else if(b.id==='tpause'){T.run=!T.run;T.last=performance.now();drawTimer()}
  else if(b.id==='tskip'){if(T.hold){T.ph[1].s+=15;if(T.i)T.left+=15}else if(T.rest){T.left+=15;T.ph[0].s=Math.max(T.ph[0].s,T.left)}else T.left=0.001}
- else if(b.id==='tstop'){if(T.hold)endHold();else{stopTimer();render()}}
+ else if(b.id==='tgo'){const{i,j}=T.next;startHold(i,j);$('#timer')?.classList.add('cont')}
+ else if(b.id==='tstop'){if(T.hold)endHold();else if(T.next&&!T.ready)readyHold();else{stopTimer();render()}}
 });
 store.onChange(()=>{renderSync();const u=store.getUser()?.id??null;if(u!==lastUser){lastUser=u;if(u){localMode=false;store.pull(S,DEF).then(()=>{checkBadges(true);render();scheduleNotif()})}else render()}});
 let lastUser=null;
