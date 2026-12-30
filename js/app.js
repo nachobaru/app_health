@@ -5,6 +5,7 @@ import {pressScene,pressTap,sceneBtn,sceneTap,cubTrack,cubTimer,cubDone,cubParty
 import {showTour,tourSeen,tourOpen} from './tour.js';
 import {MUSCLES,works,levels,bodyMap,muscleAt} from './body.js';
 import * as prog from './progress.js';
+import {guidePlan} from './guide.js';
 
 // ---------- utilidades ----------
 const $=s=>document.querySelector(s);
@@ -734,7 +735,7 @@ function startTimer(p){
 }
 function tick(){
  if(!T)return;const now=performance.now();
- if(T.run){T.left-=(now-T.last)/1000;
+ if(T.run){T.left-=(now-T.last)/1000;if(T.guide)guideTick((now-T.last)/1000);
   const sec=Math.ceil(T.left);if(sec<=3&&sec>0&&T.lastBeep!==sec){T.lastBeep=sec;beep(880,.1)}
   if(T.left<=0){T.i++;T.lastBeep=null;if(T.i>=T.ph.length){const p=T.p;finishTimer();if(p.rounds){$('.toast')?.classList.remove('show');cubParty(p.name,`${p.sets*p.rounds} rondas · ${mmss(totalSecs(p))} de trabajo`)}return}T.left+=T.ph[T.i].s;beep(T.ph[T.i].k==='work'?1320:520,.35,.35)}}
  T.last=now;drawTimer();cubTimer($('#timer'),T.ph[T.i].k,T.run,!!T.hold);T.raf=requestAnimationFrame(tick);
@@ -749,30 +750,32 @@ function drawTimer(){
   el.innerHTML=`<div style="text-align:center"><div style="font-weight:700;opacity:.8">${esc(T.p.name)}</div><div class="ph" id="tph"></div></div>
   <div class="tring"><i class="wave"></i><i class="wave"></i><i class="wave"></i><i class="disc"></i><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="4"/><circle id="tarc" cx="50" cy="50" r="${R}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><div class="tnum" id="tnum"></div></div>
   <div style="text-align:center"><div class="info" id="tinfo"></div><div class="next" id="tnext" style="margin-top:6px"></div></div>
-  <div class="ctl${T.rest?' named':''}"><button id="tstop" aria-label="${T.rest?'Saltar descanso':'Terminar'}">${T.rest?SKIP_ICO:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'}</button>
+  <div class="ctl${T.rest||T.guide?' named':''}"><button id="tstop" aria-label="${T.rest?'Saltar descanso':T.guide==='warm'?'Saltar calentamiento':'Terminar'}">${T.rest?SKIP_ICO:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'}</button>
   <button class="main" id="tpause" aria-label="Pausa"></button>
-  <button id="tskip" aria-label="${T.rest||T.hold?'Añadir 15 segundos':'Saltar'}">${T.rest||T.hold?'<b style="font:800 22px/1 var(--disp)">+15</b>':SKIP_ICO}</button>${T.rest?'<label for="tstop">Saltar</label><label for="tpause" id="tplbl"></label><label for="tskip">Segundos</label>':''}</div>`;
+  <button id="tskip" aria-label="${T.rest||T.hold?'Añadir 15 segundos':'Saltar'}">${T.rest||T.hold?'<b style="font:800 22px/1 var(--disp)">+15</b>':SKIP_ICO}</button>${T.rest?'<label for="tstop">Saltar</label><label for="tpause" id="tplbl"></label><label for="tskip">Segundos</label>':T.guide?`<label for="tstop">${T.guide==='warm'?'Saltar todo':'Terminar'}</label><label for="tpause" id="tplbl"></label><label for="tskip">Siguiente</label>`:''}</div>`;
  }
  const set=(id,v,prop='textContent')=>{const n=document.getElementById(id);if(n&&n[prop]!==v)n[prop]=v};
- el.style.setProperty('--ph',c.c);el.style.setProperty('--phInk',c.k==='work'||c.k==='rest'?'var(--accInk)':'var(--ink)');
- el.classList.toggle('paused',!T.run);el.classList.toggle('calm',c.k!=='work');
+ el.style.setProperty('--ph',c.c);el.style.setProperty('--phInk',c.k==='work'||c.k==='rest'||T.guide?'var(--accInk)':'var(--ink)');
+ el.classList.toggle('paused',!T.run);el.classList.toggle('calm',c.k!=='work');el.classList.toggle('guide',!!T.guide);
  set('tph',c.n);{const n=document.getElementById('tnum'),v=String(Math.max(0,Math.ceil(T.left)));if(n.textContent!==v){n.textContent=v;n.classList.toggle('long',v.length>2);n.classList.remove('tick');void n.offsetWidth;n.classList.add('tick')}}
  document.getElementById('tarc').setAttribute('stroke-dasharray',(C*frac).toFixed(2)+' '+C);
- if(T.rest){set('tinfo','<span>Siguiente</span>','innerHTML');set('tnext',T.label||'Última serie hecha')}
+ if(T.guide)drawGuide(set,c,nx,tot-elapsed);
+ else if(T.rest){set('tinfo','<span>Siguiente</span>','innerHTML');set('tnext',T.label||'Última serie hecha')}
  else if(T.hold){const e=S.training.live?.ex[T.hold.i];set('tinfo',`<span>Serie ${T.hold.j+1}/${e?.sets.length||1}</span><span>Objetivo ${secTxt(T.ph[1].s)}</span>`,'innerHTML');set('tnext',T.i?'Si paras antes, se apunta lo que aguantes':'Colócate')}
  else{set('tinfo',`<span>Ronda ${c.r||'–'}/${T.p.rounds}</span><span>Serie ${c.set||1}/${T.p.sets}</span><span>${mmss(Math.max(0,tot-elapsed))}</span>`,'innerHTML');
  set('tnext',nx?'Siguiente: '+nx.n.replace('¡','').replace('!','')+' · '+nx.s+'s':'Último intervalo')}
  const ic=T.run?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
- const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic;const l=(T.run?'Pausar':'Reanudar')+(T.rest?' descanso':'');pb.setAttribute('aria-label',l);if(T.rest)set('tplbl',l)}
+ const pb=document.getElementById('tpause');if(pb.dataset.run!==String(T.run)){pb.dataset.run=String(T.run);pb.innerHTML=ic;const l=(T.run?'Pausar':'Reanudar')+(T.rest?' descanso':'');pb.setAttribute('aria-label',l);if(T.rest||T.guide)set('tplbl',l)}
 }
 function stopTimer(){if(!T)return;cancelAnimationFrame(T.raf);try{T.wl?.release()}catch(e){}T=null;$('#timer')?.remove()}
-function finishTimer(){if(T.hold){T.i=1;T.left=0;beep(1320,.2);setTimeout(()=>beep(1760,.4),220);endHold();return}if(T.rest){beep(1320,.25);setTimeout(()=>beep(1760,.35),260);if(T.next){readyHold();return}stopTimer();render();toast('¡A por la siguiente serie!');return}const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTimeout(()=>beep(1320,.2),250);setTimeout(()=>beep(1760,.5),500);stopTimer();
+function finishTimer(){if(T.guide){endGuide(true);return}if(T.hold){T.i=1;T.left=0;beep(1320,.2);setTimeout(()=>beep(1760,.4),220);endHold();return}if(T.rest){beep(1320,.25);setTimeout(()=>beep(1760,.35),260);if(T.next){readyHold();return}stopTimer();render();toast('¡A por la siguiente serie!');return}const n=T.p.name,dur=totalSecs(T.p);beep(1320,.2);setTimeout(()=>beep(1320,.2),250);setTimeout(()=>beep(1760,.5),500);stopTimer();
  const e={id:uid(),kind:'tabata',type:n,date:today(),min:Math.max(1,Math.round(dur/60)),at:Date.now()};S.training.log.push(e);save('training');const m=markTrain(e.date);render();toast(`¡${n} completado! ${m||mmss(dur)+' de trabajo.'}`)}
 
 // ---------- musculación ----------
-// training.routines → [{id,name,ex:[{x,n,sets,reps,rest,t}]}]   x: 'w<id>' (wger) o 'c<id>' (propio)
+// training.routines → [{id,name,warm,cool,ex:[{x,n,sets,reps,rest,t}]}]   x: 'w<id>' (wger) o 'c<id>' (propio)
+//   warm / cool: minutos de calentamiento y estiramiento (0 o sin poner = no hay)
 // training.custom   → [{id:'c…',n,c,m:[músculos de wger],t,d}]   los antiguos solo tienen id, n y c
-// training.sessions → [{id,r,name,date,start,end,ex:[{x,n,t,sets:[{kg,reps}]}]}]
+// training.sessions → [{id,r,name,date,start,end,warm,cool,ex:[{x,n,t,sets:[{kg,reps}]}]}]
 // t:1 = ejercicio de tiempo: el campo reps guarda segundos.
 // training.log      → otros entrenos (TABATA y ejercicio de fuera): ver «entreno semanal»
 // training.live     → sesión en curso (sobrevive a recargas y se sincroniza)
@@ -838,16 +841,79 @@ function gymCal(){
 }
 const subHero=(title,sub,right,back='‹ Training')=>`<header class="hero"><div class="wrap"><button class="btn plain sm" id="gback">${back}</button>
   <div class="row" style="margin-top:14px"><div><h1 class="ttl">${esc(title)}</h1>${sub?`<p>${sub}</p>`:''}</div>${right||''}</div></div></header>`;
+// ---- calentamiento y estiramiento (movimientos en guide.js) ----
+// En la sesión, warm/cool son los minutos elegidos y warmS/coolS los segundos hechos (sin poner = pendiente).
+const GUIDE={warm:{n:'Calentamiento',c:'var(--acc)',sub:'Al empezar, con movimientos para los músculos de esta rutina.'},cool:{n:'Estiramiento',c:'var(--rest)',sub:'Al acabar las series, para los músculos que has trabajado.'}};
+const GMINS=[3,5,8,10,15],GMAX=30;
+function guideMus(ex){
+ const n={};for(const e of ex){const x=exInfo(e.x);if(!x)continue;const L=levels(x),w=+e.sets||e.sets?.length||1;for(const k in L)n[k]=(n[k]||0)+L[k]*w}
+ return n;
+}
+const guideMoves=(k,o)=>guidePlan(k,guideMus(o.ex),o[k]*60);
+const guideNames=(k,o)=>[...new Set(guideMoves(k,o).map(m=>m.n))].join(' · ');
+function guideBody(r,k){
+ const v=+r[k]||0;
+ return `<div class="hstack" style="justify-content:space-between;flex-wrap:nowrap"><h2>${GUIDE[k].n}</h2>${v?`<label class="gmin"><input data-gmin="${k}" type="number" inputmode="numeric" min="1" max="${GMAX}" value="${v}" aria-label="Minutos de ${GUIDE[k].n.toLowerCase()}"><span>min</span></label>`:''}</div>
+  <div class="chips pcats gchips" role="group" aria-label="${GUIDE[k].n}">${[0,...GMINS].map(m=>`<button type="button" class="chip ${v===m?'on':''}" data-gset="${k}:${m}" aria-pressed="${v===m}">${m?m+' min':'Sin '+GUIDE[k].n.toLowerCase()}</button>`).join('')}</div>
+  <p class="gmoves">${v&&r.ex.length&&CAT?esc(guideNames(k,r)):GUIDE[k].sub}</p>`;
+}
+const guideEdit=(r,k)=>`<div class="card gcard" id="g_${k}">${guideBody(r,k)}</div>`;
+// Se repinta solo su tarjeta: así no se pierde el toque que saca el foco del campo.
+function setGuide(r,k,v){r[k]=v;save('training');const el=$('#g_'+k);if(el)el.innerHTML=guideBody(r,k)}
+function guideCard(k){
+ const lv=S.training.live;if(!lv[k]||k==='warm'&&lv.ex.some(e=>e.sets.some(s=>s.done)))return '';
+ const ok=lv[k+'S']!=null;
+ return `<div class="card gcard ${ok?'exdone':''}"><div class="hstack" style="justify-content:space-between;flex-wrap:nowrap"><div><b class="exname">${GUIDE[k].n}</b><p class="gmoves">${ok?'Hecho':lv[k]+' min'+(CAT&&lv.ex.length?' · '+esc(guideNames(k,lv)):'')}</p></div>${ok?`<span class="gok">${ico('check',3)}</span>`:`<button class="btn sm" data-guide="${k}">Empezar</button>`}</div></div>`;
+}
+function startGuide(k){
+ const lv=S.training.live;if(!lv?.[k]||T)return;
+ try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+ loadCat().then(()=>{
+  if(T||S.training.live?.id!==lv.id)return;
+  const ph=guideMoves(k,S.training.live).map(m=>({...m,k,c:GUIDE[k].c}));
+  T={p:{name:GUIDE[k].n,rounds:0,sets:0},ph,i:0,left:ph[0].s,run:true,last:performance.now(),lastBeep:null,wl:null,guide:k,spent:0};
+  try{navigator.wakeLock?.request('screen').then(l=>T&&(T.wl=l)).catch(()=>{})}catch(e){}
+  const el=document.createElement('div');el.className='timer';el.id='timer';document.body.appendChild(el);
+  $('#toast').classList.remove('show');beep(660,.2);tick();
+ });
+}
+// Suma lo hecho de verdad y avisa a mitad de los movimientos que van por lados.
+function guideTick(dt){
+ T.spent+=dt;const c=T.ph[T.i];
+ if(c.side&&!c.half&&T.left<=c.s/2){c.half=true;if(T.left>.5){beep(780,.15);setTimeout(()=>beep(780,.15),200)}}
+}
+function drawGuide(set,c,nx,rest){
+ set('tinfo',`<span>${T.i+1} de ${T.ph.length}</span>${c.side?`<span class="gside${c.half?' on':''}">${c.half?'Cambia de lado':'Primer lado'}</span>`:''}<span>Quedan ${mmss(Math.max(0,Math.ceil(rest)))}</span>`,'innerHTML');
+ set('tnext',`<b>${c.d}</b>${nx?'Después: '+nx.n:'Último movimiento'}`,'innerHTML');
+}
+function endGuide(full){
+ const k=T.guide,tot=T.ph.reduce((a,b)=>a+b.s,0),spent=Math.min(tot,Math.round(T.spent)),lv=S.training.live;stopTimer();
+ // Parar antes de medio minuto es saltárselo: la tarjeta sigue ahí por si se quiere hacer.
+ const ok=full||spent>=30;if(lv&&ok){lv[k+'S']=spent;save('training')}
+ render();if(!lv)return;
+ if(full){beep(1320,.2);setTimeout(()=>beep(1760,.4),220)}
+ if(k==='warm')toast(ok?'¡En calor! A por la primera serie.':'Calentamiento saltado');
+ else if(ok&&lv.ex.every(e=>e.sets.every(s=>s.done)))openSmall('¡Todo hecho!',`<p class="mute" style="margin:0 0 16px;font-weight:600">Series y estiramiento completados.</p>
+  <button class="btn" id="sfinok" style="width:100%">Terminar entreno</button><button class="btn plain" id="sclose" style="width:100%;margin-top:10px">Ahora no</button>`);
+ else if(ok)toast('¡Estiramiento hecho!');
+}
+function offerCool(){
+ const m=S.training.live.cool;
+ openSmall('¡Series hechas!',`<p class="mute" style="margin:0 0 16px;font-weight:600">Te quedan ${m} min de estiramiento para acabar.</p>
+  <button class="btn" data-guide="cool" style="width:100%">Empezar a estirar</button><button class="btn plain" id="sclose" style="width:100%;margin-top:10px">Ahora no</button>`);
+}
 function viewRoutineEdit(r){
  return subHero(r.name||'Rutina',`${r.ex.length} ${r.ex.length===1?'ejercicio':'ejercicios'}`,'')+`
  <main class="wrap lift">
   <div class="card"><label class="form" style="display:block"><span class="mute" style="font-size:13px;font-weight:700">Nombre</span><input id="rname" value="${esc(r.name)}" maxlength="30" placeholder="p. ej. Torso A, Pierna…" style="margin-top:4px"></label></div>
+  ${guideEdit(r,'warm')}
   ${r.ex.map((e,i)=>`<div class="card"><div class="exhead">${thumb(e.x)}<button class="exname" data-info="${e.x}">${esc(exName(e))}</button>
     <div class="hstack" style="gap:2px"><button class="x" data-rmv="${i}:-1" aria-label="Subir" ${i?'':'disabled style="opacity:.25"'}>↑</button><button class="x" data-rmv="${i}:1" aria-label="Bajar" ${i<r.ex.length-1?'':'disabled style="opacity:.25"'}>↓</button><button class="x" data-rdel="${i}" aria-label="Quitar">×</button></div></div>
    <div class="form f3" style="margin-top:12px"><label>Series<input data-rf="${i}:sets" type="number" inputmode="numeric" min="1" max="20" value="${e.sets}"></label><label>${e.t?'Segundos':'Reps'}<input data-rf="${i}:reps" type="number" inputmode="numeric" min="1" max="${e.t?7200:100}" value="${e.reps}"></label><label>Descanso (s)<input data-rf="${i}:rest" type="number" inputmode="numeric" min="0" max="900" step="15" value="${e.rest}"></label></div>
    <div class="seg tseg" role="group" aria-label="Cómo se mide">${[[0,'Repeticiones'],[1,'Tiempo']].map(([k,l])=>`<button type="button" data-rt="${i}:${k}" class="${+!!e.t===k?'on':''}" aria-pressed="${+!!e.t===k}">${l}</button>`).join('')}</div>
    ${e.t?`<div class="chips pcats tsecs">${SECS.map(s=>`<button type="button" class="chip ${+e.reps===s?'on':''}" data-rs="${i}:${s}">${secTxt(s)}</button>`).join('')}</div>`:''}</div>`).join('')}
   <div class="hstack" style="margin-bottom:12px"><button class="btn" data-pick="routine">+ Añadir ejercicio</button><button class="btn plain" id="gback2">Hecho</button></div>
+  ${guideEdit(r,'cool')}
   <div class="card"><div class="hstack"><button class="btn plain sm" data-gstart="${r.id}" ${r.ex.length?'':'disabled style="opacity:.4"'}>Empezar ahora</button><button class="btn plain sm" id="rdelete" style="color:var(--bad)">${delArm===r.id?'Toca otra vez para borrar':'Borrar rutina'}</button></div></div>
  </main>`;
 }
@@ -856,13 +922,13 @@ function viewSession(){
  const lv=S.training.live,done=lv.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0),tot=lv.ex.reduce((a,e)=>a+e.sets.length,0);
  return subHero(lv.name,`${done}/${tot} series hechas`,`<div><div class="big" id="elapsed"><span>${mmss(Math.floor((Date.now()-lv.start)/1000))}</span></div><button class="gear" data-smenu="all" aria-label="Opciones del entreno">${DOTS}</button></div>`,'‹ Salir (sigue en curso)')+cubTrack(lv.id,done,tot)+`
  <main class="wrap lift">
-  ${lv.ex.map((e,i)=>{const l=lastSets(e.x,e.t),fin=e.sets.length&&e.sets.every(s=>s.done),nx=e.sets.findIndex(s=>!s.done);return `<div class="card ${fin?'exdone':''}"><div class="exhead">${thumb(e.x)}<div><button class="exname" data-info="${e.x}">${esc(exName(e))}</button>
+  ${guideCard('warm')}${lv.ex.map((e,i)=>{const l=lastSets(e.x,e.t),fin=e.sets.length&&e.sets.every(s=>s.done),nx=e.sets.findIndex(s=>!s.done);return `<div class="card ${fin?'exdone':''}"><div class="exhead">${thumb(e.x)}<div><button class="exname" data-info="${e.x}">${esc(exName(e))}</button>
     <div class="mute" style="font-size:13px;font-weight:600">${l?`Última vez (${dmy(l.date)}): ${setsTxt(l.sets,e.t)}`:'Primera vez: apunta tu marca'}${e.rest?` · descanso ${e.rest}s`:''}</div></div><button class="x exmore" data-smenu="${i}" aria-label="Opciones de ${esc(exName(e))}">${DOTS}</button></div>${fin?'':suggestRow(e,i)}
    <div class="sets">${e.sets.map((s,j)=>`<div class="setrow ${s.done?'on':''}"><span class="sn">${j+1}</span>
      <label><input data-sk="${i}:${j}" inputmode="decimal" value="${esc(s.kg)}" placeholder="–" aria-label="Kilos serie ${j+1}"><small>kg</small></label>
      <label><input data-sr="${i}:${j}" inputmode="numeric" value="${esc(s.reps)}" placeholder="–" aria-label="${e.t?'Segundos':'Repeticiones'} serie ${j+1}"><small>${e.t?'seg':'reps'}</small></label>
      <button class="check" data-sdone="${i}:${j}" aria-label="Serie hecha">${ico('check',3)}</button></div>`).join('')}</div>
-   ${e.t&&nx>=0?`<button class="btn holdbtn" data-hold="${i}:${nx}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Cronometrar serie ${nx+1}</button>`:''}</div>`}).join('')}
+   ${e.t&&nx>=0?`<button class="btn holdbtn" data-hold="${i}:${nx}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Cronometrar serie ${nx+1}</button>`:''}</div>`}).join('')}${guideCard('cool')}
   <div class="card"><button class="btn holdfin" id="sfinish"><span class="hf1">Mantén pulsado para terminar</span><span class="hf2">Sigue pulsando…</span></button>
    <p class="mute" style="margin:10px 0 0;text-align:center;font-size:13px;font-weight:600">${tot-done?`Te ${left1(tot-done)} de ${tot}`:'Todas las series hechas'}</p></div>
  </main>`;
@@ -905,7 +971,7 @@ function viewSessionDetail(ss){
  const fresh=gv.fresh;
  return subHero(ss.name,`${parse(ss.date).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}`,`<div><div class="big">${dur(ss)}<small>min</small></div>${fresh?'<p style="margin:2px 0 0">¡Entreno completado!</p>':''}</div>`,gv.habit?'‹ Hábito':gv.from?'‹ Volver':undefined)+(fresh?cubDone(`${sessSets(ss)} ${sessSets(ss)===1?'serie':'series'} en ${dur(ss)} min. Ahora come, bebe y descansa, que también cuenta.`,ss.ex.some(e=>prog.beaten(S.training.sessions,ss,e.x,e.t).length)):'')+`
  <main class="wrap lift">
-  <div class="card"><div class="stats"><div class="stat"><span>Series</span><b>${sessSets(ss)}</b></div>${reps||!time?`<div class="stat"><span>Repeticiones</span><b>${reps}</b></div><div class="stat"><span>Volumen</span><b>${kgf(Math.round(vol))}</b><span>kg levantados</span></div>`:''}${time?`<div class="stat"><span>Tiempo</span><b>${secTxt(time)}</b><span>en ejercicios de tiempo</span></div>`:''}</div></div>
+  <div class="card"><div class="stats"><div class="stat"><span>Series</span><b>${sessSets(ss)}</b></div>${reps||!time?`<div class="stat"><span>Repeticiones</span><b>${reps}</b></div><div class="stat"><span>Volumen</span><b>${kgf(Math.round(vol))}</b><span>kg levantados</span></div>`:''}${time?`<div class="stat"><span>Tiempo</span><b>${secTxt(time)}</b><span>en ejercicios de tiempo</span></div>`:''}</div>${ss.warm||ss.cool?`<p class="gmoves">${[['warm','calentamiento'],['cool','estiramiento']].filter(([k])=>ss[k]).map(([k,n])=>`${secTxt(ss[k])} de ${n}`).join(' y ')}</p>`:''}</div>
   ${ss.ex.map(e=>`<div class="card"><div class="exhead">${thumb(e.x)}<button class="exname" data-info="${e.x}">${esc(exName(e))}</button></div>${recordChips(ss,e)}
    <ul class="list" style="margin-top:6px">${e.sets.map((s,j)=>`<li><span class="sn">${j+1}</span><span class="grow"><b>${num(s.kg)?kgf(s.kg)+' kg':'Sin peso'}</b></span><b>${e.t?secTxt(s.reps):kgf(s.reps)+' reps'}</b></li>`).join('')}</ul></div>`).join('')}
   <div class="card"><button class="btn plain sm" id="hdel" style="color:var(--bad)">${delArm===ss.id?'Toca otra vez para borrar':'Borrar este entreno'}</button></div>
@@ -1131,11 +1197,11 @@ function leaveEdit(){
 }
 function startSession(id){
  const r=S.training.routines.find(r=>r.id===id);if(!r||!r.ex.length)return;
- if(S.training.live&&S.training.live.ex.some(e=>e.sets.some(s=>s.done))){gv='session';animNext=true;render();toast('Ya tienes un entreno en curso: termínalo o descártalo');return}
- S.training.live={id:uid(),r:r.id,name:r.name,start:Date.now(),ex:r.ex.map(e=>{const l=lastSets(e.x,e.t);return{x:e.x,n:exName(e),t:e.t?1:0,rest:+e.rest||0,sets:Array.from({length:Math.max(1,+e.sets||1)},(_,j)=>{const p=l?.sets[j]||l?.sets.at(-1);return{kg:kgs(p?.kg),reps:kgs(p?.reps??e.reps),done:false}})}})};
+ if(S.training.live&&(S.training.live.warmS!=null||S.training.live.ex.some(e=>e.sets.some(s=>s.done)))){gv='session';animNext=true;render();toast('Ya tienes un entreno en curso: termínalo o descártalo');return}
+ S.training.live={id:uid(),r:r.id,name:r.name,start:Date.now(),warm:+r.warm||0,cool:+r.cool||0,ex:r.ex.map(e=>{const l=lastSets(e.x,e.t);return{x:e.x,n:exName(e),t:e.t?1:0,rest:+e.rest||0,sets:Array.from({length:Math.max(1,+e.sets||1)},(_,j)=>{const p=l?.sets[j]||l?.sets.at(-1);return{kg:kgs(p?.kg),reps:kgs(p?.reps??e.reps),done:false}})}})};
  save('training');trMode='do';gv='session';animNext=true;delArm=null;
- if(location.hash!=='#training'){location.hash='training';return}
- render();window.scrollTo(0,0);
+ if(location.hash!=='#training')location.hash='training';else{render();window.scrollTo(0,0)}
+ startGuide('warm');
 }
 function nextSetLabel(only){
  const lv=S.training.live;for(const e of only?[only]:lv.ex){const j=e.sets.findIndex(s=>!s.done);if(j>=0){const s=e.sets[j];return `${exName(e)} · serie ${j+1}${num(s.kg)?' · '+kgf(s.kg)+' kg':''}${e.t?' · '+secTxt(s.reps):' × '+kgf(s.reps)}`}}return null;
@@ -1144,7 +1210,7 @@ function finishSession(){
  const lv=S.training.live;
  const ex=lv.ex.map(e=>({x:e.x,n:exName(e),t:e.t?1:0,sets:e.sets.filter(s=>s.done).map(s=>({kg:num(s.kg)??'',reps:num(s.reps)??0}))})).filter(e=>e.sets.length);
  if(!ex.length){toast('Marca al menos una serie, o descarta el entreno');return}
- const ss={id:lv.id,r:lv.r,name:lv.name,date:ymd(new Date(lv.start)),start:lv.start,end:Date.now(),ex};
+ const ss={id:lv.id,r:lv.r,name:lv.name,date:ymd(new Date(lv.start)),start:lv.start,end:Date.now(),...(lv.warmS>=30&&{warm:lv.warmS}),...(lv.coolS>=30&&{cool:lv.coolS}),ex};
  S.training.sessions.push(ss);S.training.live=null;save('training');const wk=markTrain(ss.date);
  const prs=ex.filter(e=>prog.beaten(S.training.sessions,ss,e.x,e.t).length).length;
  gv={k:'hist',id:ss.id,fresh:true};animNext=true;delArm=null;render();window.scrollTo(0,0);
@@ -1179,6 +1245,7 @@ function afterSet(e,held){
  beep(990,.1,.15);const nx=nextHold(e),lbl=nextSetLabel(nx&&e);
  if(lbl&&e.rest>0){startRest(e.rest,lbl,nx);if(held)$('#timer').classList.add('cont')}
  else if(nx&&held)startRest(0,lbl,nx);
+ else if(!lbl&&S.training.live.cool&&S.training.live.coolS==null)offerCool();
  else if(!lbl)toast('¡Todas las series hechas! Ya puedes terminar el entreno.');
 }
 // Descanso terminado (o saltado) en un ejercicio de tiempo: el círculo pasa a ser el
@@ -1747,6 +1814,7 @@ document.addEventListener('change',e=>{
  if(id==='wh'){const v=parseInt(e.target.value);S.weight.height=v>90&&v<250?v:null;save('weight');render()}
  const ds=e.target.dataset;
  if(id==='rname'){const r=S.training.routines.find(r=>r.id===gv?.id);if(r){r.name=e.target.value.trim();save('training');const h=$('.hero .ttl');if(h)h.textContent=r.name||'Rutina'}}
+ if(ds.gmin){const r=S.training.routines.find(r=>r.id===gv?.id),v=parseInt(e.target.value);if(r)setGuide(r,ds.gmin,isNaN(v)?r[ds.gmin]:Math.min(GMAX,Math.max(0,v)))}
  if(ds.rf){const [i,k]=ds.rf.split(':'),r=S.training.routines.find(r=>r.id===gv?.id),v=parseInt(e.target.value);if(r&&r.ex[i]){r.ex[i][k]=Math.max(k==='rest'?0:1,isNaN(v)?0:v);save('training')}}
  if(ds.sk||ds.sr){const [i,j]=(ds.sk||ds.sr).split(':'),st=S.training.live?.ex[i]?.sets[j];if(st){st[ds.sk?'kg':'reps']=e.target.value.trim().replace('.',',');save('training')}}
  if(id==='nsex'||id==='nact'||id==='naim'){S.nutrition.prof={...S.nutrition.prof,[{nsex:'sex',nact:'act',naim:'aim'}[id]]:id==='nact'?+e.target.value:e.target.value};save('nutrition');render()}
@@ -1792,6 +1860,7 @@ function gymClick(b,d,e){
  if(d.cdel){if(delArm!==d.cdel){delArm=d.cdel;b.textContent='Toca otra vez para borrar';return true}delArm=null;S.training.custom=S.training.custom.filter(c=>c.id!==d.cdel);$('#sheet2')?.remove();save('training');render();drawPicker();toast('Ejercicio borrado. Tus rutinas e historial lo conservan.');return true}
  if(d.ct!=null&&cf){cf.t=+d.ct;document.querySelectorAll('#ctype button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});return true}
  if(d.cm&&cf){const m=+d.cm;cf.m.has(m)?cf.m.delete(m):cf.m.add(m);b.classList.toggle('on',cf.m.has(m));b.setAttribute('aria-pressed',cf.m.has(m));return true}
+ if(d.guide&&live){$('#sheet')?.remove();startGuide(d.guide);return true}
  if(d.hold&&live){const[i,j]=d.hold.split(':').map(Number);startHold(i,j);return true}
  if(d.padd){addExercise(d.padd);return true}
  if(d.padd2){$('#sheet2')?.remove();addExercise(d.padd2);return true}
@@ -1801,6 +1870,7 @@ function gymClick(b,d,e){
  if(d.pmus!=null){pickMuscle(d.pmus);return true}
  if(d.peq){pickEq=d.peq==='0'?0:d.peq;drawPicker();return true}
  const r=gv?.k==='edit'&&R.find(r=>r.id===gv.id);
+ if(d.gset&&r){const[k,m]=d.gset.split(':');setGuide(r,k,+m);return true}
  if(d.rmv&&r){const[i,dir]=d.rmv.split(':').map(Number),j=i+dir;if(r.ex[j]){[r.ex[i],r.ex[j]]=[r.ex[j],r.ex[i]];save('training');render()}return true}
  if(d.rt&&r){const[i,t]=d.rt.split(':').map(Number),e=r.ex[i];if(e&&+!!e.t!==t){e.t=t;e.reps=defReps(e.x,t);save('training');render()}return true}
  if(d.rs&&r){const[i,v]=d.rs.split(':').map(Number);if(r.ex[i]){r.ex[i].reps=v;save('training');const L=b.parentNode.scrollLeft;render();const n=document.querySelector(`[data-rs="${d.rs}"]`);if(n)n.parentNode.scrollLeft=L}return true}
@@ -1888,9 +1958,9 @@ document.addEventListener('click',async e=>{
  else if(b.id==='pcancel'){editing=null;gv=null;delArm=null;render();window.scrollTo(0,0)}
  else if(b.id==='pdel'){if(delArm!==editing){delArm=editing;render();return}S.training.presets=S.training.presets.filter(x=>x.id!==editing);editing=null;gv=null;delArm=null;save('training');animNext=true;render();window.scrollTo(0,0);toast('Rutina borrada')}
  else if(b.id==='tpause'){T.run=!T.run;T.last=performance.now();drawTimer()}
- else if(b.id==='tskip'){if(T.hold){T.ph[1].s+=15;if(T.i)T.left+=15}else if(T.rest){T.left+=15;T.ph[0].s=Math.max(T.ph[0].s,T.left)}else T.left=0.001}
+ else if(b.id==='tskip'){if(T.guide){T.left=.001;T.run=true;T.last=performance.now()}else if(T.hold){T.ph[1].s+=15;if(T.i)T.left+=15}else if(T.rest){T.left+=15;T.ph[0].s=Math.max(T.ph[0].s,T.left)}else T.left=0.001}
  else if(b.id==='tgo'){const{i,j}=T.next;startHold(i,j);$('#timer')?.classList.add('cont')}
- else if(b.id==='tstop'){if(T.hold)endHold();else if(T.next&&!T.ready)readyHold();else{stopTimer();render()}}
+ else if(b.id==='tstop'){if(T.guide)endGuide(false);else if(T.hold)endHold();else if(T.next&&!T.ready)readyHold();else{stopTimer();render()}}
 });
 store.onChange(()=>{renderSync();const u=store.getUser()?.id??null;if(u!==lastUser){lastUser=u;if(u){localMode=false;store.pull(S,DEF).then(()=>{checkBadges(true);render();scheduleNotif()})}else render()}});
 let lastUser=null;
